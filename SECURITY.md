@@ -3,7 +3,7 @@
 ## Supported versions
 
 `etcli` is pre-1.0. Security fixes are applied to the latest released tag on
-the `master` branch.
+the `main` branch.
 
 ## Reporting a vulnerability
 
