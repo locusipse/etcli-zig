@@ -9,21 +9,35 @@ const cmd_mod = @import("cmd.zig");
 const doc_mod = @import("doc.zig");
 const flag_mod = @import("flag.zig");
 
+/// What the schema includes (SPEC-SCHEMA-1).
 pub const Options = struct {
+    /// List each command's inherited flags (with `"source":"inherited"`)
+    /// before its own.
     include_inherited_flags: bool = true,
+    /// Include descriptions and each command's `docs` object. When false,
+    /// every description is an empty string and `docs` is left out.
     include_docs: bool = true,
+    /// Include each flag's `env` and, when set, `envBehavior`.
     include_env_metadata: bool = true,
-    // Additive opt-in view; schemaVersion stays 1 because callers request it.
+    /// Add a nested `commandTree` beside the flat `commands` list.
+    /// `schemaVersion` stays 1 because callers opt in to it.
     include_command_tree: bool = false,
+    /// Include hidden commands and flags.
     include_hidden: bool = false,
+    /// Include deprecated commands and flags.
     include_deprecated: bool = true,
 };
 
+/// Returns the command schema for `root` as compact one-line JSON, identical
+/// for identical input (SPEC-SCHEMA-2 to SPEC-SCHEMA-9). The slice is comptime
+/// data and lives for the whole program.
 pub fn json(comptime root: cmd_mod.Cmd, comptime options: Options) []const u8 {
     @setEvalBranchQuota(8_000_000);
     return comptime renderRoot(root, options);
 }
 
+/// Writes the JSON `json(root, options)` returns to `writer`. Does not flush.
+/// Errors are the writer's.
 pub fn writeJson(
     comptime root: cmd_mod.Cmd,
     comptime options: Options,

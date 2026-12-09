@@ -8,9 +8,15 @@ const help_mod = @import("help.zig");
 const parser = @import("parser.zig");
 const completion_mod = @import("completion.zig");
 
+/// Exit codes `run` returns for each outcome. Override any of them through
+/// `Options.exit_codes`.
 pub const ExitCodes = struct {
+    /// A handler, help, version, about or `__complete` request finished.
     success: u8 = 0,
+    /// Parsing failed; the formatted error went to stderr.
     parse_error: u8 = 2,
+    /// A handler returned an error and `on_handler_error` returned null or is
+    /// unset.
     handler_error: u8 = 1,
 };
 
@@ -21,12 +27,26 @@ pub const ExitCodes = struct {
 /// `Options.stdout_tty` (the example program detects it from its stdout file).
 pub const ColorMode = enum { auto, always, never };
 
+/// Inputs and policy for `run`. Re-exported from the library root as
+/// `cli.RunOptions`.
 pub const Options = struct {
+    /// The process arguments, `argv[0]` included. `run` and the parser borrow
+    /// these slices; they must outlive every slice a handler keeps.
     argv: []const []const u8,
+    /// Receives help, version, about and dynamic-completion output. `run`
+    /// flushes it after each of those and after a successful handler.
     stdout: *std.Io.Writer,
+    /// Receives parse errors, deprecation warnings and the default handler
+    /// error line.
     stderr: *std.Io.Writer,
+    /// When set, `--version`, and a bare `version` argument the tree does not
+    /// declare as a subcommand, print this line and exit with `success`.
     version: ?[]const u8 = null,
+    /// When set, `--about`, and a bare `about` argument the tree does not
+    /// declare as a subcommand, print this text. When unset but `version` is
+    /// set, they print `<root name> <version>` instead.
     about: ?[]const u8 = null,
+    /// The exit code for each outcome.
     exit_codes: ExitCodes = .{},
     /// Optional hook invoked when a handler returns an error. It receives the
     /// error and the stderr writer and returns an exit code, or null to fall
@@ -75,6 +95,28 @@ var env_path_buf: [256][]const u8 = undefined;
 var env_token_buf: [4096]u8 = undefined;
 var env_token_len: usize = 0;
 
+/// Parses `options.argv` against `root`, runs the matched leaf's handler and
+/// returns the process exit code; this is the batteries-included entry point
+/// (SPEC-RUN-*).
+///
+/// In order: `<prog> __complete ...` answers a dynamic-completion request.
+/// A lone `--version` or `--about` (or a bare `version` or `about` when the
+/// root has no such subcommand) prints `options.version` or `options.about`
+/// when set. With `env_lookup` set, `Flag.env` values are injected for flags
+/// absent from argv. Then the parser runs. A parse error is formatted to
+/// stderr and returns `exit_codes.parse_error`. A help request prints help to
+/// stdout. On a match, a deprecated leaf and each deprecated flag that was
+/// used get a warning line on stderr; then the handler runs, or a leaf with
+/// no handler prints its help. A handler error goes to `on_handler_error`,
+/// or prints `error: <name>` to stderr, and returns
+/// `exit_codes.handler_error` unless the hook returns a code.
+///
+/// Errors: only writer failures on stdout or stderr and errors returned by
+/// `on_handler_error` propagate; parse and handler errors become exit codes.
+///
+/// Not reentrant: the env-expanded argv and the parser's captures live in
+/// module-static buffers that stay valid until the next `run`, `parse` or
+/// `dispatch`. Do not call it from more than one thread at a time.
 pub fn run(comptime root: cmd_mod.Cmd, options: Options) anyerror!u8 {
     // Dynamic-completion callback entrypoint, invoked by generated scripts as
     // `<prog> __complete <flag> <prefix>`.

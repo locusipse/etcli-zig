@@ -19,15 +19,25 @@
 //! Call once near the tree declaration:
 //!
 //!   const root = cli.Cmd{ ... };
-//!   comptime cli.validate(root);
+//!   comptime {
+//!       cli.validate(root);
+//!   }
 //!
-//! Failures surface at the call site (not inside this file) thanks to
-//! `@compileError`'s point-of-use semantics.
+//! The error is reported at the failing check in this file, with
+//! "called at comptime here" notes leading back to the call site.
 
 const std = @import("std");
 const cmd_mod = @import("cmd.zig");
 const flag = @import("flag.zig");
 
+/// Checks the whole tree under `root` at compile time and stops compilation
+/// with an `@compileError` whose message starts with `validate:` at the first
+/// rule it breaks (the SPEC-VAL rules with that prefix; the module comment
+/// lists the families). Returns nothing when the tree is valid.
+///
+/// Validation is not automatic: `parse`, `dispatch` and `run` do not call
+/// it, and an unvalidated tree can compile and misbehave. Call it from a
+/// `comptime { ... }` block next to the tree.
 pub fn validate(comptime root: cmd_mod.Cmd) void {
     comptime {
         // Field-name derivation and the per-node checks loop over every flag
@@ -258,9 +268,11 @@ fn validateCompletion(comptime kind: []const u8, comptime name: []const u8, comp
                     @compileError("validate: " ++ kind ++ " '" ++ name ++ "' has empty completion value");
                 }
                 // Static completion values are emitted into generated bash
-                // (`compgen -W`) and zsh (`_values`) scripts. Reject shell
-                // metacharacters and whitespace so a value cannot inject
-                // command substitution or break the generated word list.
+                // (`compgen -W`), zsh (`_values` for flag values, a
+                // `_describe` array for positional values) and fish (`-a`)
+                // scripts. Reject shell metacharacters and whitespace so a
+                // value cannot inject command substitution or break the
+                // generated word list.
                 // Dynamic/complex values belong in application-owned
                 // completion commands (see README).
                 for (value) |c| {
@@ -649,7 +661,7 @@ fn isArgsFieldToken(comptime s: []const u8) bool {
     return true;
 }
 
-// ---- tests ----
+// Tests.
 
 test "validate accepts a well-formed tree" {
     const root = cmd_mod.Cmd{
@@ -714,7 +726,7 @@ test "validate accepts leaf flag groups over inherited and local flags" {
     comptime validate(root);
 }
 
-// Negative tests are awkward to write because @compileError aborts the
-// build; we rely on the validator firing at the call site for any tree
-// that violates invariants. The acceptance test above is a smoke check
-// that valid trees compile cleanly.
+// Negative cases live in `integration_tests/compile_fail/`, which
+// `scripts/compile_fail.sh` builds as part of `zig build test` and checks for
+// each expected `validate:` message. The acceptance test above is a smoke
+// check that valid trees compile cleanly.

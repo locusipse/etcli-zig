@@ -1,17 +1,20 @@
 //! Runtime parser.
 //!
-//! `parse(root, path, argv)` walks argv against the tree starting at `root`,
-//! returns a `Result` carrying the matched command path and a typed
-//! `ArgsType` for whichever leaf matched (via a tagged union over all
-//! leaves). Scalar strings in the result are slices into argv; no allocation.
-//! Slice fields backed by parser module-static arrays (`rest_field`,
-//! repeatable/list flags, and help paths) are valid only until the next
-//! `parse`/`dispatch` call. The parser does not provide a reentrant or
-//! thread-safe result-buffer contract; callers that need longer-lived results
-//! must copy those slices before invoking the parser again.
+//! `parse(root, argv, err_out)` walks argv against the tree starting at
+//! `root` and returns a `Result`: either `.match`, a tagged union over all
+//! leaves carrying the matched leaf's typed `ArgsType`, or `.help` with the
+//! path whose help to show. On failure it returns a `Parse` error and fills
+//! `err_out`. Scalar strings in the result are slices into argv; no
+//! allocation. Slice fields backed by parser module-static arrays
+//! (`rest_field`, repeatable/list flags, and help paths) are valid only until
+//! the next `parse`/`dispatch`/`run` call. The parser does not provide a
+//! reentrant or thread-safe result-buffer contract; callers that need
+//! longer-lived results must copy those slices before invoking the parser
+//! again.
 //!
-//! `dispatch(root, argv)` is the callback-mode wrapper: parse + invoke the
-//! matched leaf's `run` handler (cast from the type-erased pointer).
+//! `dispatch(root, argv, writer)` is the callback-mode wrapper: parse, then
+//! invoke the matched leaf's `run` handler (cast from the type-erased
+//! pointer), or write help or the formatted error to `writer`.
 //!
 //! The parser is specialized on `comptime root: Cmd` so each tree generates
 //! its own parsing code — enables comptime-sized buffers, exhaustive
@@ -71,8 +74,12 @@ const max_deprecated_flags = 64;
 var deprecated_flags_buf: [max_deprecated_flags][]const u8 = undefined;
 var deprecated_flags_len: usize = 0;
 
-/// The deprecated flags (canonical long names) matched by the most recent
-/// `parse`/`dispatch`/`run`. Valid until the next parser invocation.
+/// Returns the canonical long names of the deprecated flags the most recent
+/// leaf parse matched, each once, in first-use order (SPEC-API-3). The list
+/// is reset only when a leaf is parsed: after a call that ends in help or an
+/// error before leaf parsing, it still holds the previous leaf parse's flags
+/// (SPEC-MEM-4). The slice lives in a module-static buffer, valid until the
+/// next `parse`, `dispatch` or `run`; at most 64 flags are recorded.
 pub fn deprecatedFlagsSeen() []const []const u8 {
     return deprecated_flags_buf[0..deprecated_flags_len];
 }
@@ -95,9 +102,11 @@ fn helpResult(comptime root: Cmd, path: []const []const u8) Result(root) {
     return .{ .help = help_path_buf[0..path.len] };
 }
 
-/// Outcome of a parse: either a typed `Match` carrying the active leaf's
-/// args, or a `Help` request (when `--help` was seen) carrying the path
-/// whose help should be rendered.
+/// Returns the outcome type of `parse` for `root` (SPEC-ARGS-5): `.match`
+/// carries the matched leaf's args as a `ResultUnion(root)`; `.help` carries
+/// the canonical path whose help to show, requested by `--help`/`-h` or by a
+/// bare group command. The `.help` slice lives in a module-static buffer,
+/// valid until the next `parse`, `dispatch` or `run`.
 pub fn Result(comptime root: Cmd) type {
     return union(enum) {
         match: ResultUnion(root),
@@ -105,8 +114,12 @@ pub fn Result(comptime root: Cmd) type {
     };
 }
 
-/// Tagged union with one variant per leaf command. Variant tag is the
-/// path joined with `_`; payload is `ArgsType(root, path)`.
+/// Returns a tagged union with one variant per leaf command. The tag is the
+/// path joined with `_`, hyphens turned into underscores (`task add` gives
+/// `task_add`); the payload is `ArgsType(root, path)`. A tree whose root has
+/// no children has no variants and cannot be parsed (SPEC-NOT-1); two paths
+/// that collide after joining fail with a duplicate field error
+/// (SPEC-ISSUE-7).
 pub fn ResultUnion(comptime root: Cmd) type {
     @setEvalBranchQuota(20_000_000);
     const leaves = comptime cmd_mod.allLeaves(root);
@@ -158,15 +171,21 @@ fn commandPathString(comptime root_name: []const u8, comptime path: []const []co
     }
 }
 
-/// Parse argv against the comptime tree.
+/// Parses argv against the comptime tree (SPEC-PARSE-*, SPEC-API-1).
 ///
-/// Argv layout: argv[0] is the program name (ignored for matching but
-/// could be used for usage strings; we use the root's `name` instead).
-/// All argv[1..] entries are matched against subcommands, flags, and
-/// positionals.
+/// `argv[0]` is the program name and is ignored; `argv[1..]` are matched
+/// against subcommands, flags and positionals.
 ///
-/// Returns `Result` on success, or a `Parse` error. On error, `err_out` is
-/// populated with the detailed bundle; render it with `formatError`.
+/// Returns `.match` with the leaf's typed args, or `.help` with the path
+/// whose help to show. Fails with one of the `Parse` errors and fills
+/// `err_out`, which is undefined after a success; render it with
+/// `formatError`. Writes nothing, allocates nothing and reads no
+/// environment.
+///
+/// Lifetimes: strings in the args point into `argv`. The `.help` path,
+/// list-flag slices, the `rest_field` slice and `deprecatedFlagsSeen` live
+/// in module-static buffers valid only until the next `parse`, `dispatch` or
+/// `run`. Not reentrant and not thread-safe (SPEC-MEM-*).
 pub fn parse(
     comptime root: Cmd,
     argv: []const []const u8,
@@ -175,11 +194,17 @@ pub fn parse(
     return parseImpl(root, argv, err_out);
 }
 
-/// Dispatch mode: parse + invoke the matched leaf's `run` callback.
-/// Returns the leaf's handler error if it errored. `--help` invokes the
-/// help renderer to `writer` and returns successfully. Parse errors are
-/// formatted (and flushed) to `writer`, then the original `Parse` error is
-/// returned so the caller can decide whether to `std.process.exit(2)`.
+/// Parses argv and acts on the result (SPEC-API-2). On a help request it
+/// writes the plain help page for the path to `writer` and flushes. On a
+/// match it calls the leaf's handler and returns the handler's error, if
+/// any, unchanged; a leaf without a handler gets its help written instead.
+/// On a parse error it writes the formatted error to `writer`, flushes, and
+/// returns the `Parse` error, so the caller decides the exit code. Writer
+/// errors also propagate.
+///
+/// Never exits the process, never colours help, never warns about
+/// deprecation, never reads the environment and does not route
+/// `__complete`. Same lifetimes and reentrancy limits as `parse`.
 pub fn dispatch(
     comptime root: Cmd,
     argv: []const []const u8,
@@ -272,9 +297,7 @@ fn invokeMatch(
     unreachable;
 }
 
-// =========================================================================
-// Implementation
-// =========================================================================
+// Implementation.
 
 fn parseImpl(
     comptime root: Cmd,
@@ -287,9 +310,9 @@ fn parseImpl(
     }
 
     // Resolve the command path by consuming argv tokens that match
-    // sub-command names. Stop at the first token that doesn't match a
-    // child (or is a flag); the remaining tokens are flags + positionals
-    // for the matched command.
+    // sub-command names of the current command, anywhere before `--`. Every
+    // other token (flags, their values, positionals) goes to the tail for
+    // the matched command.
     //
     // We do this with a comptime-known max depth so the path buffer is
     // stack-allocated.
@@ -472,7 +495,8 @@ fn depthWalk(comptime node: Cmd, comptime current: usize, comptime max: *usize) 
 /// `Args` is the comptime-generated typed struct.
 /// `all_flags` is the flag spec slice (inherited + own).
 /// `positionals` is the leaf's positional spec slice.
-/// `tail` is the argv slice starting at the first non-subcommand token.
+/// `tail` holds every argv token after `argv[0]` that resolution did not
+/// consume as a command name, in argv order.
 fn parseLeaf(
     comptime Args: type,
     comptime all_flags: []const Flag,
@@ -763,9 +787,9 @@ const MatchedFlag = struct {
 };
 
 fn matchFlag(comptime all_flags: []const Flag, tok: []const u8) ?MatchedFlag {
-    // Long form: exact match against f.long, or `--long=value` for non-bool
-    // flags. Bool equals syntax remains unsupported and falls through to
-    // UnknownFlag.
+    // Long form: exact match against f.long or an alias, `--no-<name>` for
+    // non-count bool flags, or `--long=value` for any flag. For a bool flag
+    // the caller accepts only `true` or `false` after `=`.
     if (tok.len >= 2 and tok[0] == '-' and tok[1] == '-') {
         inline for (all_flags, 0..) |f, i| {
             if (flagLongMatches(f, tok)) return .{ .idx = i };
@@ -1181,7 +1205,7 @@ fn setPositionalValue(
     }
 }
 
-// ---- tests ----
+// Tests.
 
 const test_root = Cmd{
     .name = "tool",

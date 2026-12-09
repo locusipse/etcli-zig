@@ -1,30 +1,36 @@
-//! cli.duration — optional duration-string parser for CLI flags that accept
-//! a human-readable interval. Standalone convenience; the core parser does
-//! not depend on it.
+//! cli.duration — duration-string parser for CLI values that accept a
+//! human-readable interval. The parser uses it to convert `.duration` flags
+//! and positionals, and help and man pages use `formatNanos` to render their
+//! defaults; programs may also call it directly (SPEC-DUR-*).
 //!
 //! Accepts:
 //!
 //!   * Bare integers: "0", "600", "10". A bare integer (no unit) is
 //!     interpreted as SECONDS for human ergonomics.
 //!   * Suffixed values: `<number><unit>` where unit is one of `ns`, `us`,
-//!     `ms`, `s`, `m`, `h`. Examples: `500ms`, `10m`, `1h`.
+//!     `ms`, `s`, `m`, `h` (case-sensitive). Examples: `500ms`, `10m`, `1h`.
+//!     Spaces or tabs may sit between the number and the unit, and after
+//!     the unit.
 //!
-//! Returns `error.InvalidValue` on any malformed input (empty, no digits,
-//! unknown unit, mid-string garbage, or a value that overflows `u64`
-//! nanoseconds). The caller maps that to its own CLI error reporting.
+//! Returns `error.InvalidValue` on any malformed input (empty, no leading
+//! digit, unknown unit, fractions, signs, compound values such as `1h30m`,
+//! or a value that overflows `u64` nanoseconds). The caller maps that to its
+//! own CLI error reporting.
 
 const std = @import("std");
 
-/// Parse a duration string and return its nanosecond value.
+/// Returns the nanoseconds a duration string denotes.
 ///
 /// A bare integer (no unit suffix) is interpreted as SECONDS, so a value
-/// like `1` means "one second".
+/// like `1` means "one second". Fails with `error.InvalidValue` on malformed
+/// input or `u64` overflow (see the module comment).
 pub fn parseNanos(text: []const u8) !u64 {
     const split = try splitNumUnit(text);
     return scaleToNanos(split.num, split.unit, .seconds);
 }
 
-/// Parse a duration string and return its value in whole seconds.
+/// Returns the whole seconds a duration string denotes. Fails with
+/// `error.InvalidValue` like `parseNanos`.
 ///
 /// A bare integer (no unit suffix) is interpreted as SECONDS.
 ///
@@ -38,9 +44,10 @@ pub fn parseSeconds(text: []const u8) !i64 {
     return std.math.cast(i64, secs) orelse error.InvalidValue;
 }
 
-/// Comptime: render a nanosecond count as the largest unit that divides it
-/// evenly (e.g. `600000000000` → "10m", `1500000000` → "1500ms"). Used to print
-/// `.duration` flag defaults in generated help/man output.
+/// Returns a nanosecond count written in the largest unit that divides it
+/// evenly, as comptime data: `600000000000` gives "10m", `1500000000` gives
+/// "1500ms", `0` gives "0s". Help and man pages use it to print `.duration`
+/// defaults.
 pub fn formatNanos(comptime ns: u64) []const u8 {
     if (ns == 0) return "0s";
     const units = .{
@@ -97,9 +104,7 @@ fn mulChecked(a: u64, b: u64) !u64 {
     return product;
 }
 
-// ---------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------
+// Tests.
 
 test "parseNanos: bare integer is seconds" {
     try std.testing.expectEqual(@as(u64, 0), try parseNanos("0"));

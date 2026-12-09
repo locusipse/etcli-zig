@@ -1,0 +1,10 @@
+todo
+
+  Keep a list of things to do
+
+USAGE:
+  todo <command>
+
+COMMANDS:
+  add             Add a task
+  done            Mark a task as done
