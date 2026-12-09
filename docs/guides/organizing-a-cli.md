@@ -3,9 +3,9 @@
 A tool with two or three commands fits in one file: the tree, the handlers
 and `main`, as in the [quickstart](../quickstart.md). As it grows, that file
 fills with handlers that have nothing to do with each other. This guide shows
-a layout that keeps each command in its own file, explains the one piece of
-glue etcli needs for it, and is honest about where the library makes the
-layout awkward.
+a layout that keeps each command in its own file, with `main.zig` calling
+each file's handler with a context the program owns, and says what the
+layout costs.
 
 The example is [`examples/organized/`](../../examples/organized/), a tool
 called `stock` that keeps an inventory. In this repository,
@@ -20,7 +20,8 @@ program `stock`.
   (`items`, `tags`); a **verb** is the subcommand (`list`, `add`).
 
 `main.zig` keeps three jobs: holding the configuration, assembling the
-command tree from the handler files, and running it. A handler file holds
+command tree from the handler files, and running it: parsing the command
+line and calling the matched file's handler. A handler file holds
 one command's declaration and its handler, and the handler calls into domain
 code that knows nothing about command lines.
 
@@ -55,8 +56,8 @@ flowchart LR
     main --> domain
 ```
 
-No handler file imports `main.zig`. That is the point of the pattern, and
-the reason for the small helper in `main.zig` shown below.
+No handler file imports `main.zig`, and no file holds state at file scope:
+`main` builds the context and passes it to the handler it calls.
 
 ## A handler file
 
@@ -101,7 +102,7 @@ From [`examples/organized/handlers/items/list.zig`](../../examples/organized/han
 - `args: anytype` is the command's typed arguments struct,
   `cli.ArgsType(root, &.{ "items", "list" })`. The file cannot name that
   type, because `root` lives in `main.zig`; `anytype` lets Zig check every
-  field use when `main.zig` instantiates `run` with the real type.
+  field use when `main.zig` calls `run` with the real type.
 
 A handler that uses an inherited flag reads it like any other field. `add`
 reads the root's `--verbose`:
@@ -139,17 +140,10 @@ From [`examples/organized/handlers.zig`](../../examples/organized/handlers.zig).
 ```zig
 // Configuration.
 
-const version = "0.1.0";
-
-/// The context handlers run with. Set in `main` before the tree runs.
-var ctx: Context = undefined;
+const version = "stock 0.1.0";
 ```
 
 From [`examples/organized/main.zig`](../../examples/organized/main.zig).
-
-etcli calls a handler with its arguments only, so the context has to be
-somewhere the generated glue can reach. Keeping it as one variable in
-`main.zig`, set in `main`, keeps every other file free of global state.
 
 ## main.zig: assembling the tree
 
@@ -161,72 +155,99 @@ pub const root = cli.Cmd{
         .{ .long = "--verbose", .short = 'v', .kind = .bool, .default = .{ .bool = false }, .desc = "Say more" },
     },
     .cmds = &.{
-        group(.{ .name = "items", .desc = "Work with items" }, .{
-            handlers.items.list,
-            handlers.items.add,
-            handlers.items.remove,
-        }),
+        .{
+            .name = "items",
+            .desc = "Work with items",
+            .cmds = &.{
+                handlers.items.list.cmd,
+                handlers.items.add.cmd,
+                handlers.items.remove.cmd,
+            },
+        },
 ```
 
 From [`examples/organized/main.zig`](../../examples/organized/main.zig).
 
-`group` builds a group command from a template (its name, description and
-any flags its children should inherit) and a tuple of handler files. It
-calls `verb` for each file, which is where the handler gets attached:
+The tree holds each file's `cmd` as it is. None of them sets `.run`: the
+tree describes the command line, and `main.zig` decides what runs.
+
+## main.zig: calling the handlers
 
 ```zig
-/// Build a group command from a template and a tuple of handler files.
-fn group(comptime template: cli.Cmd, comptime files: anytype) cli.Cmd {
-    var out = template;
-    var cmds: []const cli.Cmd = &.{};
-    for (files) |file| {
-        cmds = cmds ++ &[_]cli.Cmd{verb(&.{template.name}, file)};
+/// Call the handler file of the command that matched. The switch is
+/// exhaustive: a command added to the tree without a line here does not
+/// compile, and neither does a line that passes one command's arguments to
+/// another command's `run`.
+fn runCommand(ctx: *Context, command: cli.ResultUnion(root)) !void {
+    switch (command) {
+        .items_list => |args| try handlers.items.list.run(ctx, args),
+        .items_add => |args| try handlers.items.add.run(ctx, args),
+        .items_remove => |args| try handlers.items.remove.run(ctx, args),
+        .tags_list => |args| try handlers.tags.list.run(ctx, args),
     }
-    out.cmds = cmds;
-    return out;
-}
-
-/// Turn a handler file into a command under `prefix`. The file exports
-/// `cmd` (its declaration, without `.run`) and `run(ctx, args)`. The path
-/// passed to castArgs is built here, from the same names that place the
-/// command in the tree, so the two cannot drift apart.
-fn verb(comptime prefix: []const []const u8, comptime file: type) cli.Cmd {
-    const path = prefix ++ .{file.cmd.name};
-    var out = file.cmd;
-    out.run = cli.handler(struct {
-        fn call(args_ptr: *const anyopaque) anyerror!void {
-            return file.run(&ctx, cli.castArgs(root, path, args_ptr));
-        }
-    }.call);
-    return out;
 }
 ```
 
 From [`examples/organized/main.zig`](../../examples/organized/main.zig).
 
-What `verb` does, step by step:
+`cli.ResultUnion(root)` has one member per leaf, named after its path
+(`items list` is `.items_list`), holding that leaf's typed arguments
+([Commands](commands.md#result-mode)). Each line hands those arguments and
+the context to the file's `run`. The compiler checks both ends: a missing
+command makes the `switch` incomplete, and a `run` given the wrong
+command's arguments uses a field that is not there.
 
-1. It copies the file's `cmd`.
-2. It generates a handler, `call`, with the signature etcli requires
-   (`fn (*const anyopaque) anyerror!void`). The body casts the arguments
-   with `cli.castArgs(root, path, ...)` and calls the file's `run` with the
-   context.
-3. It stores that handler in the copy's `.run`.
+## main.zig: running it
 
-This compiles even though `root` contains `call` and `call` refers to
-`root`: the tree only needs `call`'s address and type, and Zig analyses the
-body later. It is the same reason a single-file handler can call
-`cli.castArgs(root, ...)` (see [Commands](commands.md#typed-arguments)).
+```zig
+/// Parse `argv` and run what it asks for. Returns the exit code: 0 on
+/// success, help and version, 2 for an invalid command line, 1 when a
+/// handler fails.
+fn run(ctx: *Context, argv: []const []const u8, stderr: *std.Io.Writer) !u8 {
+    if (argv.len == 2 and std.mem.eql(u8, argv[1], "--version")) {
+        try ctx.out.print("{s}\n", .{version});
+        return 0;
+    }
+    var detail: cli.Detail = undefined;
+    const result = cli.parse(root, argv, &detail) catch {
+        try cli.formatError(detail, stderr);
+        return 2;
+    };
+    switch (result) {
+        .help => |path| try cli.writeHelp(root, path, ctx.out),
+        .match => |command| runCommand(ctx, command) catch |err| {
+            switch (err) {
+                error.NotFound => try stderr.writeAll("stock: no such item\n"),
+                error.AlreadyExists => try stderr.writeAll("stock: that item already exists\n"),
+                else => try stderr.print("stock: {s}\n", .{@errorName(err)}),
+            }
+            return 1;
+        },
+    }
+    return 0;
+}
+```
 
-`path` is built from the group's name and the command's own name, the same
-names that put the command in the tree. That removes the one real hazard
-of `cli.castArgs`: a path that points at a different command than the one
-the handler is attached to, which reinterprets the arguments as the wrong
-type without any error.
+From [`examples/organized/main.zig`](../../examples/organized/main.zig).
 
-A tree deeper than one group level calls `verb` with the full prefix, for
-example `verb(&.{ "cloud", "vm" }, handlers.vm.start)`; `group` as written
-handles one level, and is short enough to adapt.
+- A parse error is printed by `cli.formatError`, the same line `cli.run`
+  prints, and exits 2.
+- A help request, `--help` or a group run on its own such as `stock items`,
+  is printed by `cli.writeHelp` for the path in the result.
+- Domain errors such as `error.NotFound` travel up from `inventory.zig`
+  through the handler, and one `switch` turns them into messages and exit
+  codes.
+
+`main` builds the context and calls `run`:
+
+```zig
+    var inventory = Inventory.seeded();
+    var ctx: Context = .{ .out = &stdout_writer.interface, .inventory = &inventory };
+
+    const code = try run(&ctx, argv, &stderr_writer.interface);
+```
+
+From [`examples/organized/main.zig`](../../examples/organized/main.zig).
 
 The result runs like any other tree:
 
@@ -246,10 +267,6 @@ COMMANDS:
 
 FLAGS:
   --verbose, -v         (bool) default=false — Say more
-$ stock items list
-bolts      120  hardware
-nuts        80  hardware
-glue         4  supplies
 $ stock items list --low 10
 glue         4  supplies
 $ stock -v items add washers 50 --tag hardware
@@ -258,40 +275,6 @@ added 50 washers
 $ stock items rm tape
 stock: no such item
 ```
-
-## main.zig: running it
-
-```zig
-pub fn main(init: std.process.Init) !void {
-    const allocator = init.arena.allocator();
-    const argv = try cli.argv(allocator, init.minimal.args);
-    defer cli.freeArgv(allocator, argv);
-
-    var stdout_buf: [4096]u8 = undefined;
-    var stderr_buf: [4096]u8 = undefined;
-    var stdout_writer: std.Io.File.Writer = .initStreaming(.stdout(), init.io, &stdout_buf);
-    var stderr_writer: std.Io.File.Writer = .initStreaming(.stderr(), init.io, &stderr_buf);
-
-    var inventory = Inventory.seeded();
-    ctx = .{ .out = &stdout_writer.interface, .inventory = &inventory };
-
-    const code = try cli.run(root, .{
-        .argv = argv,
-        .stdout = &stdout_writer.interface,
-        .stderr = &stderr_writer.interface,
-        .version = version,
-        .on_handler_error = onHandlerError,
-    });
-    std.process.exit(code);
-}
-```
-
-From [`examples/organized/main.zig`](../../examples/organized/main.zig).
-
-Domain errors such as `error.NotFound` travel up from `inventory.zig`
-through the handler to the runner, and `onHandlerError` turns them into
-messages and exit codes in one place (see
-[Errors and exit codes](errors-and-exit-codes.md#handler-errors)).
 
 ## Testing a handler
 
@@ -322,95 +305,34 @@ a plain `.{ .tag = "supplies", .low = null }` does not compile, because
 `args.tag` must be an optional. [Testing a CLI](testing-a-cli.md) covers
 tests of the whole tool.
 
-## The other way: a handler file that imports main.zig
+## When to use the runner instead
 
-A handler file can also import `main.zig`, cast its own arguments and set
-its own `.run`. `tags list` is written that way to show it:
-
-```zig
-const std = @import("std");
-const cli = @import("cli");
-const main = @import("../../main.zig");
-
-pub const path: []const []const u8 = &.{ "tags", "list" };
-
-pub const cmd: cli.Cmd = .{
-    .name = "list",
-    .desc = "List the tags in use",
-    .run = cli.handler(handle),
-};
-
-fn handle(args_ptr: *const anyopaque) anyerror!void {
-    const args = cli.castArgs(main.root, path, args_ptr);
-    const ctx = main.context();
-```
-
-From [`examples/organized/handlers/tags/list.zig`](../../examples/organized/handlers/tags/list.zig).
-
-It compiles: Zig allows the import cycle `main.zig → handlers.zig →
-tags/list.zig → main.zig`, and the dependency is only inside the handler's
-body. The cost is that the file states its own path, and `main.zig` places
-the command separately (`.cmds = &.{handlers.tags.list.cmd}` under `tags`).
-If the two disagree, `cli.castArgs` reads the wrong arguments. `main.zig`
-therefore checks the placement at compile time:
-
-```zig
-    // handlers/tags/list.zig names its own path; make sure it is where that
-    // file says it is, so its castArgs reads the right arguments.
-    const placed = cli.findCmd(root, handlers.tags.list.path) orelse
-        @compileError("handlers/tags/list.zig: its path is not in the tree");
-    if (placed.run != handlers.tags.list.cmd.run)
-        @compileError("handlers/tags/list.zig: its path leads to another command");
-```
-
-From [`examples/organized/main.zig`](../../examples/organized/main.zig).
-
-Changing that file's `path` to `&.{ "items", "list" }` stops the build:
-
-```console
-$ zig build organized
-organized
-+- run exe organized
-   +- compile exe organized debug native 1 errors
-examples/organized/main.zig:56:9: error: handlers/tags/list.zig: its path leads to another command
-```
-
-Prefer the `verb` helper: it needs no check, because there is nothing to
-keep in sync, and handler files do not depend on `main.zig`.
-
-## A third way: Result mode
-
-If you do not need the runner (help, `--version`, environment fallback,
-deprecation warnings and `__complete` handling; see
-[Commands](commands.md#three-ways-to-run-a-tree)), `main.zig` can call
-`cli.parse` and switch on the result, calling each file's `run` with the
-context as an ordinary argument. There are then no handlers at all, no
-`cli.castArgs`, and no variable at file scope. The price is that you
-re-implement the runner's policy, and the switch in `main.zig` grows by one
-line per command.
+`cli.run` does more than parse: `--about`, environment fallback for flags,
+deprecation warnings, coloured help and `__complete` for dynamic completion
+([Commands](commands.md#three-ways-to-run-a-tree)). A program that needs
+those and whose handlers need nothing but their arguments can attach
+handlers with `cli.handler` and run the tree with `cli.run`. A handler
+attached that way receives only its arguments, so a program whose handlers
+need a context calls them itself, as above.
 
 ## Trade-offs
 
-What the `verb` pattern buys:
+What the layout buys:
 
 - One file per command, with its flags, documentation and code together.
 - Handler files depend on `cli`, `context.zig` and domain code, never on
   `main.zig`, so they can be read and tested alone.
-- The `cli.castArgs` path is derived, not written, so it cannot drift.
-- Adding a command is one new file and one line in `handlers.zig` and one in
-  `main.zig`.
+- The context is a parameter all the way down: nothing at file scope.
+- The compiler checks that every command is handled and gets its own
+  arguments.
 
-What it costs, and where etcli makes it awkward:
+What it costs:
 
-- **The glue.** `group` and `verb` are about twenty-five lines every multi-file
-  tool has to copy, because etcli's handler signature carries only the
-  arguments. The root of this is in
-  [`src/cli/cmd.zig`](../../src/cli/cmd.zig): `HandlerFn` is
-  `fn (args_ptr: *const anyopaque) anyerror!void`, with no context
-  parameter, and `cli.castArgs` takes the path as a separate argument that
-  nothing checks against the tree.
-- **A variable at file scope.** The context reaches handlers through
-  `main.zig`'s `ctx` variable, because the runner has no way to pass one.
+- **One line per command** in `runCommand`, and one in `handlers.zig` and
+  in the tree.
+- **The runner's policy is yours.** `--version`, exit codes and handler
+  error messages are a few lines in `main.zig`; the runner's other features
+  are not available in this mode.
 - **`anytype` arguments.** A handler file cannot name its own arguments
   type: `cli.ArgsType` needs the whole tree, because inherited flags come
   from the ancestors. Mistakes still fail to compile, but the message names

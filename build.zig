@@ -482,6 +482,9 @@ const examples = [_]Example{
             .{ .args = &.{ "-v", "items", "add", "washers", "50", "--tag", "hardware" }, .stdout = "4 items in stock\nadded 50 washers\n" },
             .{ .args = &.{ "tags", "list" }, .stdout = "hardware\nsupplies\n" },
             .{ .args = &.{ "items", "rm", "tape" }, .exit_code = 1, .stderr = "stock: no such item\n" },
+            .{ .args = &.{"items"} },
+            .{ .args = &.{"--version"}, .stdout = "stock 0.1.0\n" },
+            .{ .args = &.{ "items", "list", "--bogus" }, .exit_code = 2, .stderr = "error: unknown flag (got --bogus)\n" },
         },
     },
 };
