@@ -31,6 +31,15 @@ dispatch / help / completion / man / schema / snapshot integration tests, the
 parser property tests, and the compile-fail validation fixtures, then runs the
 optional man-page and completion lints.
 
+Artifact contract tests inspect generated names, data, categories and
+destination hints in memory; a test run creates no install tree and leaves no
+staged man-page, completion or schema files behind.
+
+The completion lint runs `bash -n`, `zsh -n` and `fish -n` over the committed
+completion snapshots for each shell that is installed. A missing shell is
+skipped, but a shell with no snapshot at all fails the gate. Run it on its own
+with `zig build completion-lint` or `sh scripts/completion_lint.sh`.
+
 ## Compile-fail fixtures
 
 Negative validation behavior (anything that should fail at compile time) is

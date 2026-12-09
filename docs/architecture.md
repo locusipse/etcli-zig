@@ -261,7 +261,7 @@ number of leaves and flags.
 
 ### 1. `cli.run` from argv to exit code
 
-[`run`](../src/cli/app.zig) is the batteries-included entry point
+[`run`](../src/cli/app.zig) is the entry point that owns top-level policy
 ([ADR 0007](adr/0007-two-entry-modes-and-a-runner.md)). The program passes
 argv, a stdout writer and a stderr writer, and gets back an exit code; `run`
 returns an error only when writing to a writer fails or the

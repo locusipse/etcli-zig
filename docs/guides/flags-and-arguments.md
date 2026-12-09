@@ -270,8 +270,9 @@ From [`examples/flags.zig`](../../examples/flags.zig).
 Attach it with `.validator = validatePort` on a flag or a positional. It
 runs **before** the value is converted to the flag's kind, so it also sees
 text that would not convert; here `--port abc` gets the validator's message,
-not a generic one. A rejected value is an `InvalidValue` parse error carrying
-the message:
+not a generic one. Bool and count flags take no value text, so their
+validators are never called. A rejected value is an `InvalidValue` parse
+error carrying the message:
 
 ```console
 $ flagdemo serve --name api --port 0

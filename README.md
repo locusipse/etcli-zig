@@ -1,43 +1,38 @@
 # etcli
 
-`etcli` is a standalone Zig package providing a comptime-driven CLI parser.
-It gives tools typed command trees, generated help, shell completion scripts,
-man pages, and machine-readable command schemas, with no dependencies beyond
-Zig `std`.
+`etcli` is a Zig package for command-line programs. A program declares its
+command tree as plain data at compile time; from that tree `etcli` builds the
+argument parser, a typed argument struct for each command, help text, bash,
+zsh and fish completion scripts, man pages and a JSON command schema. It
+depends on nothing beyond Zig `std`.
 
-Requires Zig `0.17.x`; the repository pins the exact version in `.zig-version`.
+## Status
 
-## Documentation
+Status (2026-12-09): the package requires Zig 0.17.x; `.zig-version` pins the
+exact compiler. Command trees, typed arguments, parsing and dispatch, the
+`cli.run` runner, flag groups, environment fallback, help, completion
+scripts, man pages, the command schema and packaging artifacts all work and
+are covered by `zig build test`. The API is pre-1.0 and still stabilizing
+([release policy](docs/release.md)). The latest release tag is `v0.2.0`,
+which needs Zig 0.16; the Zig 0.17 release, 0.3.0, is recorded in the
+[changelog](CHANGELOG.md) and not yet tagged. What the library does not do
+(single-command programs, prefix matching, config files, other shells, and
+more) is listed in the specification's
+[Not supported](docs/spec.md#13-not-supported) section, and behaviour that is
+likely unintended in its [Known issues](docs/spec.md#14-known-issues).
 
-- [Quickstart](docs/quickstart.md): build a first CLI step by step.
-- [Guides](docs/guides/README.md): commands, flags, help, completion, errors,
-  packaging, testing and organizing a larger CLI.
-- [Specification](docs/spec.md): what every part of the library does, with
-  `SPEC-` IDs.
-- [Architecture](docs/architecture.md): how it is built and why.
-- [Decision records](docs/adr/README.md).
+## Getting started
 
-## Install
-
-Fetch the package into your project's `build.zig.zon` (pin to a released tag):
+Add the package to your project's `build.zig.zon`, pinned to a release tag:
 
 ```sh
 zig fetch --save "git+https://github.com/locusipse/etcli-zig#v0.3.0"
 ```
 
 v0.3.0 is the first release that builds with Zig 0.17; v0.2.0 and earlier
-need Zig 0.16.
-
-That records the dependency under the name `etcli`. Then import it under
-whatever local name you prefer — the package exposes the same root under both
-`cli` (the canonical short name used throughout these docs) and `etcli`:
-
-```zig
-const cli = @import("cli");
-```
-
-In the consuming project's `build.zig`, wire the dependency module into an
-executable or library:
+need Zig 0.16. The dependency is recorded under the name `etcli`, and the
+package exposes the same root module as both `cli` and `etcli`. Import it in
+`build.zig`:
 
 ```zig
 const etcli_dep = b.dependency("etcli", .{
@@ -48,26 +43,24 @@ const etcli_dep = b.dependency("etcli", .{
 exe.root_module.addImport("cli", etcli_dep.module("cli"));
 ```
 
-## Example
+Declare a tree, validate it at compile time and run it:
 
 ```zig
 const std = @import("std");
 const cli = @import("cli");
 
+var stdout: *std.Io.Writer = undefined;
+
 const root = cli.Cmd{
-    .name = "tool",
+    .name = "greet",
     .cmds = &.{
         .{
             .name = "hello",
-            .desc = "Print a greeting",
+            .desc = "Say hello to someone",
             .flags = &.{
-                .{
-                    .long = "--name",
-                    .short = 'n',
-                    .kind = .string,
-                    .default = .{ .string = "world" },
-                },
+                .{ .long = "--greeting", .short = 'g', .kind = .string, .default = .{ .string = "Hello" } },
             },
+            .positionals = &.{.{ .name = "name" }},
             .run = cli.handler(handleHello),
         },
     },
@@ -78,472 +71,64 @@ comptime {
 }
 
 fn handleHello(args_ptr: *const anyopaque) anyerror!void {
-    const args = cli.castArgs(root, &.{ "hello" }, args_ptr);
-    std.debug.print("hello, {s}\n", .{args.name});
-}
-```
-
-The snippet above is a fragment focused on the command tree. For a complete,
-compilable program — including `pub fn main`, argv acquisition, and dispatch —
-see [`examples/basic.zig`](examples/basic.zig).
-
-For applications that want a standard top-level policy, `cli.run` owns parse
-errors, help output, version/about output, handler-error formatting, and exit
-codes while leaving the lower-level `parse` and `dispatch` APIs unchanged:
-
-```zig
-const code = try cli.run(root, .{
-    .argv = argv,
-    .stdout = stdout,
-    .stderr = stderr,
-    .version = "1.0.0",
-    .about = "tool performs work",
-});
-```
-
-Runner policy is deliberately narrow: `--help`, no-handler help, `--version`,
-and `--about` write stdout and return `0`; parse errors write stderr and return
-`2`; handler errors write stderr and return `1`. The runner also owns the
-`Flag.env` fallback described below and warns on stderr when the invoked command
-or a used flag is deprecated.
-
-To call your own functions instead of handlers, parse with `cli.parse` and
-switch on the typed result. `cli.formatError` prints a parse error and
-`cli.writeHelp` prints the help page for a `.help` result's path, groups
-included. See [Three ways to run a tree](docs/guides/commands.md#three-ways-to-run-a-tree).
-
-### Colorized help
-
-`cli.run` can colorize generated help. Because help is built at comptime, the
-colored and plain forms are distinct `.rodata` strings and the runner picks one
-at runtime:
-
-```zig
-const code = try cli.run(root, .{
-    .argv = argv,
-    .stdout = &stdout_writer.interface,
-    .stderr = &stderr_writer.interface,
-    .color = .auto, // .auto | .always | .never (default .auto)
-    .stdout_tty = std.Io.File.stdout().isTty(init.io) catch false,
-});
-```
-
-`.auto` colorizes only when `stdout_tty` is true and `NO_COLOR` is unset
-(resolved through `env_lookup` when provided). The writer abstraction hides the
-file descriptor, so the caller reports TTY state via `stdout_tty`. Section
-headers render bold and command/flag names render in cyan; column alignment is
-computed from the uncolored label, so layout is identical with or without color.
-
-## Aliases and Visibility
-
-Commands and flags can declare aliases, hidden status, and deprecation metadata.
-Aliases parse to canonical command paths and canonical flag fields, so generated
-argument names remain stable during migrations:
-
-```zig
-.{ .name = "run", .aliases = &.{"go"} }
-.{ .long = "--name", .aliases = &.{"--title"}, .kind = .string }
-```
-
-Hidden commands and flags remain parseable but are omitted from help,
-completion, man pages, and schema output unless the generator option includes
-hidden items. Deprecated items remain parseable and render deprecation metadata
-in generated docs/schema; `cli.run` also warns on stderr when a deprecated
-command is invoked or a deprecated flag is used.
-
-## Flag Values
-
-String and integer flags accept both common value forms:
-
-```sh
---name value
---name=value
--nvalue
-```
-
-Boolean flags accept presence, explicit values, negation, and unambiguous short
-bundles:
-
-```sh
---verbose
---verbose=true
---verbose=false
---no-color
--vf
-```
-
-Attached short values are accepted for non-bool short flags, for example
-`-nname` and `-c3`. Short bundles are only accepted when every bundled short
-flag is boolean; ambiguous forms fail as unknown flags. Scalar flags still reject
-duplicates.
-
-Flags and positionals can attach a custom `validator` that receives the raw
-argument string before the kind conversion (so `--port abc` reaches the
-validator before the `.int` check); return `null` to accept it, or a message to
-reject it as `InvalidValue`. Bool and count flags take no value text, so their
-validators are never called. List-valued flags are supported for `.string`,
-`.path`, and `.choice` values by setting `.list = true`; they may repeat and
-generate `[]const []const u8` fields with an empty default. Optional
-positionals can declare defaults, which fill the generated field when the slot
-is omitted.
-
-Count flags accumulate their occurrences instead of erroring on repeats. Set
-`.count = true` on a `.bool` flag and its generated field becomes a `u32`
-(default `0`) that increments once per occurrence — `-vvv` and
-`--verbose --verbose --verbose` both yield `3`:
-
-```zig
-.{ .long = "--verbose", .short = 'v', .kind = .bool, .count = true, .desc = "Increase verbosity" }
-```
-
-Count flags take no value and have no `--no-` negation; they are mutually
-exclusive with `list`, `default`, `required`, and `value_name`.
-
-Commands can also declare flag groups as command metadata. Groups reference the
-canonical long names of flags visible at that command path, including inherited
-flags:
-
-```zig
-const root = cli.Cmd{
-    .name = "tool",
-    .flags = &.{
-        .{ .long = "--verbose", .kind = .bool },
-    },
-    .cmds = &.{
-        .{
-            .name = "run",
-            .flags = &.{
-                .{ .long = "--json", .kind = .bool },
-                .{ .long = "--yaml", .kind = .bool },
-                .{ .long = "--text", .kind = .bool },
-            },
-            .flag_groups = &.{
-                .{
-                    .name = "output-format",
-                    .mode = .required_exactly_one,
-                    .flags = &.{ "--json", "--yaml", "--text" },
-                    .desc = "Choose one output format.",
-                },
-                .{
-                    .name = "run-input",
-                    .mode = .required_one,
-                    .flags = &.{ "--verbose", "--json" },
-                },
-            },
-        },
-    },
-};
-```
-
-The initial group modes are `.mutually_exclusive`, `.required_one`, and
-`.required_exactly_one`. `cli.validate` rejects duplicate group names on the
-same command, empty or duplicate member lists, unknown or non-canonical member
-references, partial hidden/deprecated visibility groups, and exclusive groups
-that cannot be satisfied because multiple members are individually required.
-The parser enforces the groups declared on the matched leaf command; groups
-declared on the root or on a group command are validated and rendered but not
-enforced. Generated help, man pages, and schema JSON render the group metadata
-for visible command pages.
-
-Beyond `.bool`, `.string`, and `.int`, flags and positionals support `.float`
-(`f64`), `.duration` (human strings like `10m`/`500ms`/`1h` parsed to
-nanoseconds), and `.path` (a string; `.path` flags complete file names, while
-`.path` positionals complete nothing). Flags also support `.choice` (see
-below).
-
-## Choice Flags
-
-A `.choice` flag constrains its value to a declared set. Membership is enforced
-at parse time (with a nearest-match suggestion on a miss) and the set is checked
-at compile time — non-empty, unique, shell-safe, and any default must be a
-member:
-
-```zig
-.{ .long = "--format", .short = 'f', .kind = .choice,
-   .choices = &.{ "json", "text", "yaml" }, .default = .{ .choice = "text" } }
-```
-
-The generated args field is `[]const u8`, guaranteed to hold one of the
-choices. The set is declared once and drives everything: it auto-populates shell
-completion and renders as `(json|text|yaml)` in help, as the value placeholder
-in man pages, and as a `"choices"` array in the command schema.
-
-## Environment Fallback
-
-The low-level `parse`/`dispatch` APIs never read the environment. The `cli.run`
-runner, however, applies `Flag.env` as a fallback when you pass an `env_lookup`
-function:
-
-```zig
-// Set in main from `init.environ_map` (a `std.process.Init` field).
-var environ: *const std.process.Environ.Map = undefined;
-
-fn lookupEnv(name: []const u8) ?[]const u8 {
-    return environ.get(name);
+    const args = cli.castArgs(root, &.{"hello"}, args_ptr);
+    try stdout.print("{s}, {s}!\n", .{ args.greeting, args.name });
 }
 
-// In main:
-environ = init.environ_map;
-const code = try cli.run(root, .{
-    .argv = argv,
-    .stdout = stdout,
-    .stderr = stderr,
-    .env_lookup = lookupEnv,
-});
-```
+pub fn main(init: std.process.Init) !void {
+    const allocator = init.arena.allocator();
+    const argv = try cli.argv(allocator, init.minimal.args);
+    defer cli.freeArgv(allocator, argv);
 
-[`examples/flags.zig`](examples/flags.zig) is a complete program that does
-this. Returned values must outlive the run; slices into the environment map
-do.
+    var stdout_buf: [4096]u8 = undefined;
+    var stderr_buf: [4096]u8 = undefined;
+    var stdout_writer: std.Io.File.Writer = .initStreaming(.stdout(), init.io, &stdout_buf);
+    var stderr_writer: std.Io.File.Writer = .initStreaming(.stderr(), init.io, &stderr_buf);
+    stdout = &stdout_writer.interface;
 
-For each visible flag on the resolved command path with `.env` set and absent
-from argv, the runner fills the value from the environment before parsing, so
-precedence is `argv` > env > declared default > required-flag error. Inherited
-root and parent flags, leaf-local flags, bool flags, list flags, and scalar
-value flags all flow through the existing parser coercion and validation.
-
-## Completion Scripts
-
-Completion scripts are generated at comptime for bash, zsh, and fish. Command
-and flag descriptions are escaped for zsh and fish completion output so common
-description text containing quotes or colons remains valid shell syntax. Bash
-completion uses `compgen`, which does not expose a portable description column;
-generated bash scripts therefore prioritize correct candidates and value
-completion.
-Flags and positionals can also declare static value completions:
-
-```zig
-.{ .long = "--mode", .completion = cli.Completion.valueChoices(&.{ "json", "text" }) }
-.{ .long = "--input", .completion = cli.Completion.files }
-.{ .name = "target", .completion = cli.Completion.valueChoices(&.{ "alpha", "beta" }) }
-```
-
-Static value choices are embedded directly into generated bash, zsh, and fish
-scripts. File and directory completions use each shell's native file completion
-behavior where possible. On flags every completion kind works; on positionals
-only static `valueChoices` are used, and `.files`, `.directories` and dynamic
-completions complete nothing.
-
-Value completion covers separated values, long equals forms such as
-`--mode=j`, and short value forms such as `-m j` or `-mj`. Flag values consumed
-for completion do not become command-path tokens.
-
-For values only known at runtime, declare a dynamic completion callback:
-
-```zig
-.{ .long = "--host", .completion = cli.Completion.dynamic(completeHosts) }
-
-fn completeHosts(prefix: []const u8) []const []const u8 {
-    // ... compute candidates for `prefix` ...
-}
-```
-
-The generated scripts invoke the program's `__complete` builtin for dynamic
-flags. `cli.run` wires that builtin automatically; to wire it yourself (e.g.
-under `dispatch`), route `<prog> __complete <flag> <prefix>` to `cli.complete`.
-
-## Man Pages
-
-Man pages are generated at comptime from the same command tree:
-
-```zig
-const page = comptime cli.man.page(root, &.{ "hello" }, .{
-    .title = "TOOL-HELLO",
-    .source = "tool 1.0",
-    .manual = "User Commands",
-});
-```
-
-The generator infers command paths, subcommands, inherited flags, local flags,
-flag kinds, defaults, required markers, positionals, `desc`, and `long_desc`
-from `Cmd`, `Flag`, and `Positional` declarations. Use `Flag.value_name` when a
-string or integer flag should render a domain-specific placeholder such as
-`PATH` or `COUNT`; otherwise the generator falls back to `VALUE` for strings
-and `N` for integers.
-
-Manual-only content belongs in `Cmd.doc`. Examples, exit statuses, notes, and
-see-also references enrich generated man pages but do not affect parsing,
-dispatch, or generated argument types.
-
-`Flag.env` renders in the man page ENVIRONMENT section as a `cli.run` fallback
-source. The parser still does not read environment variables, and generated
-text says so explicitly.
-
-## Packaging Artifacts
-
-Downstream projects can write generated package artifacts from an opt-in build
-or packaging step. A common shape is a tiny generator executable that
-imports the application's command tree, calls `cli.artifacts`, and hands each
-artifact to project-owned staging code:
-
-```zig
-const gen_docs = b.addExecutable(.{
-    .name = "gen-docs",
-    .root_module = b.createModule(.{
-        .root_source_file = b.path("tools/gen_docs.zig"),
-        .target = b.graph.host,
-        .imports = &.{
-            .{ .name = "cli", .module = etcli_dep.module("cli") },
-        },
-    }),
-});
-
-const run_gen_docs = b.addRunArtifact(gen_docs);
-const staged = run_gen_docs.addOutputDirectoryArg("package-root");
-const install_staged = b.addInstallDirectory(.{
-    .source_dir = staged,
-    .install_dir = .prefix,
-    .install_subdir = "",
-});
-
-const docs_step = b.step("dist-docs", "Stage package artifacts");
-docs_step.dependOn(&install_staged.step);
-```
-
-[`examples/consumer/build.zig`](examples/consumer/build.zig) and its
-[`src/gen_artifacts.zig`](examples/consumer/src/gen_artifacts.zig) are a
-complete project that does this.
-
-The generator executable can then stage deterministic man pages, shell
-completions, and schema artifacts. The artifact values are plain data plus
-advisory metadata; the downstream helper decides whether to create directories,
-write files, gzip man pages, or translate the hint for a package manager:
-
-```zig
-const man_pages = comptime cli.artifacts.allManPages(root, .{});
-inline for (man_pages) |artifact| {
-    try stageArtifact(io, staging_dir, artifact);
-}
-
-try stageArtifact(io, staging_dir, comptime cli.artifacts.completionScript(root, .bash));
-try stageArtifact(io, staging_dir, comptime cli.artifacts.completionScript(root, .zsh));
-try stageArtifact(io, staging_dir, comptime cli.artifacts.completionScript(root, .fish));
-try stageArtifact(io, staging_dir, comptime cli.artifacts.schemaJson(root, .{}));
-```
-
-One possible staging helper can consume all public artifact fields while keeping
-install policy outside `etcli`:
-
-```zig
-fn stageArtifact(
-    io: std.Io,
-    staging_dir: std.Io.Dir,
-    artifact: cli.artifacts.Artifact,
-) !void {
-    const destination = artifact.destination_hint;
-    if (destination.len == 0) return error.MissingDestinationHint;
-
-    const package_section = switch (artifact.category) {
-        .man_page => "manuals",
-        .bash_completion, .zsh_completion, .fish_completion => "completions",
-        .schema_json => "schemas",
-        .unknown => "misc",
-    };
-
-    try recordPackageEntry(.{
-        .section = package_section,
-        .destination = destination,
-        .name = artifact.name,
+    const code = try cli.run(root, .{
+        .argv = argv,
+        .stdout = &stdout_writer.interface,
+        .stderr = &stderr_writer.interface,
     });
-
-    var dir = try staging_dir.createDirPathOpen(io, destination, .{});
-    defer dir.close(io);
-    try dir.writeFile(io, .{ .sub_path = artifact.name, .data = artifact.data });
+    std.process.exit(code);
 }
 ```
 
-Artifact naming is deterministic: man pages use `tool.1` and
-`tool-subcommand.1`, completions use `tool.bash`, `_tool`, and `tool.fish`, and
-schema output uses `tool.schema.json`. `etcli` intentionally returns plain
-text and never installs, compresses, or writes artifacts on its own. The
-`destination_hint` values are conventional defaults such as `share/man/man1`,
-bash-completion, zsh functions, fish vendor completions, and schema collection
-directories; package recipes may map them to distribution-specific locations.
-
-## Command Schema
-
-LLMs and tool routers should consume structured schema output instead of man
-pages. The schema is compact JSON generated at comptime from the same command
-tree, so agents do not need to infer flags, positionals, requiredness, defaults,
-or examples from prose:
-
-```zig
-const schema = comptime cli.schema.json(root, .{
-    .include_inherited_flags = true,
-    .include_docs = true,
-});
+```console
+$ greet hello --greeting Hi Ada
+Hi, Ada!
 ```
 
-The v1 schema uses a flat command list. Each command entry includes its path,
-full command string, subcommands, flags, positionals, docs, and explicit
-`cli-run-fallback` env behavior where `Flag.env` is present.
+`cli.run` writes help and parse errors and returns the exit code: 0 for
+success and help, 2 for a parse error, 1 for a handler error. The
+[quickstart](docs/quickstart.md) builds this program step by step;
+[`examples/quickstart.zig`](examples/quickstart.zig) is the complete version,
+and [`examples/`](examples/) holds one runnable program per guide.
 
-Schema compatibility is explicit: default schema output remains
-`"schemaVersion": 1`, `"layout": "flat"`, and does not emit `commandTree`.
-Consumers that need hierarchy can opt in with `.include_command_tree = true`.
-That option adds a top-level `commandTree` whose nodes reuse the flat command
-metadata and add `children`, while the flat `commands` list remains present.
-Because tree output is additive and explicitly requested, it also keeps
-`"schemaVersion": 1`.
+## Documentation
 
-Docs metadata also carries structured project fields for richer generated
-manuals and schemas: `files`, `bugs`, `authors`, `homepage`, `license`,
-`copyright`, `version`, and `source_url`. These fields are parser-neutral.
-They only affect generated documentation and machine-readable catalogs.
-
-## Validation
-
-Call `comptime { cli.validate(root); }` near each command tree declaration. The
-validator rejects duplicate subcommands, duplicate inherited flags, invalid
-command/flag/positional syntax, generated args field-name collisions,
-mismatched default kinds, invalid flag-group declarations, empty manual metadata
-entries, and required flags that also define defaults. Manual metadata
-validation covers examples, exit codes, notes, see-also entries, files, bugs,
-and authors so generated docs cannot carry blank table rows.
-
-Negative validation behavior is covered by compile-fail fixtures under
-`integration_tests/compile_fail/`. The default `zig build test` step runs those
-fixtures through `scripts/compile_fail.sh` and asserts the expected compile-time
-diagnostics, including invalid handler signatures. Typed-args handler signatures
-are intentionally rejected through `cli.handler`; handlers should accept
-`*const anyopaque` and recover typed args with `cli.castArgs`.
-
-## Tests
-
-Run the extracted package's tests with:
-
-```sh
-zig build test
-```
-
-That command runs source-local unit tests, downstream-style import tests for both
-`cli` and `etcli`, parser contract tests, dispatch tests, completion/help
-tests, man-page generation tests, schema generation tests, and compile-fail
-validation fixtures. Snapshot contract tests pin representative help, man,
-completion, and schema output. Artifact contract tests inspect generated names,
-data, categories, and destination hints, but normal CI/test runs do not create
-install trees or leave staged man-page, completion, or schema files behind.
-Artifact metadata remains advisory for downstream packaging code.
-
-If `mandoc` is installed locally, the test step also runs strict
-`mandoc -Tlint` over committed man-page snapshots; any warning or error fails
-the test step. Otherwise that lint gate prints a skip message and succeeds.
-Completion snapshots are linted with `bash -n`, `zsh -n`, and `fish -n` when
-those shells are installed; missing optional shells print skip messages, but
-missing bash, zsh, or fish snapshot coverage fails the gate. Run that check
-directly with `zig build completion-lint` or `sh scripts/completion_lint.sh`.
-
-See `examples/basic.zig` for a complete command tree and app-runner setup. CI
-matrix guidance lives in `docs/ci.md`; release and API-versioning policy lives
-in `docs/release.md`.
-
-## Contributing
-
-Bug reports and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md)
-for the build/test loop and conventions, and [SECURITY.md](SECURITY.md) for
-reporting security-sensitive issues.
+| Document | What it covers |
+|---|---|
+| [Specification](docs/spec.md) | What every part of the library does, with `SPEC-` IDs: the tree, parsing, validation, entry points, generated outputs, what is not supported |
+| [Architecture](docs/architecture.md) | How it is built: modules, comptime and runtime, main flows, memory, tests |
+| [Decisions](docs/adr/README.md) | Why the main choices were made |
+| [Quickstart](docs/quickstart.md) | A first CLI, step by step |
+| [Guides](docs/guides/README.md) | One feature in depth per guide, each with a runnable example |
+| [Commands](docs/guides/commands.md) | Trees, groups, aliases, hidden and deprecated commands; the runner, callback mode and Result mode; typed arguments |
+| [Flags and arguments](docs/guides/flags-and-arguments.md) | Flag kinds and value forms, choices, counts, lists, validators, environment fallback, flag groups, positionals |
+| [Help and documentation](docs/guides/help-and-documentation.md) | Help pages, colour, version and about, `doc` metadata, man pages |
+| [Shell completions](docs/guides/completions.md) | bash, zsh and fish scripts, completion hints, dynamic completion |
+| [Schema and packaging](docs/guides/schema-and-packaging.md) | The JSON command schema; man pages, completions and schema as installable artifacts |
+| [Errors and exit codes](docs/guides/errors-and-exit-codes.md) | Parse errors as text and JSON, exit codes, handler errors, deprecation warnings |
+| [Testing a CLI](docs/guides/testing-a-cli.md) | Parse, snapshot, run, end-to-end and compile-fail tests for your own tool |
+| [Organizing a CLI](docs/guides/organizing-a-cli.md) | Splitting a growing tool into one file per command |
+| [Release policy](docs/release.md) | Versioning, API stability, what counts as breaking |
+| [CI](docs/ci.md) | The CI matrix and its gates |
+| [Changelog](CHANGELOG.md) | What changed in each release |
+| [Contributing](CONTRIBUTING.md) | Building, testing, compile-fail fixtures, snapshots |
+| [Security](SECURITY.md) | Reporting a vulnerability |
 
 ## License
 
-`etcli` is released under the [MIT License](LICENSE). Copyright (c) 2026
-Manuel A. Rodriguez.
+MIT; see [LICENSE](LICENSE). Copyright (c) 2026 Manuel A. Rodriguez.

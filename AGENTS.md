@@ -14,7 +14,7 @@ what is specific to this repository.
 
 | If the work is about… | Read first |
 |---|---|
-| What the package does, installing it, every feature with an example | [README.md](README.md) |
+| What the package is, its status, installing it and a first program; the index of the docs | [README.md](README.md) |
 | What etcli does: the tree model, parsing rules, validation, entry points, generated outputs (with SPEC- IDs to cite) | [docs/spec.md](docs/spec.md) |
 | How it is built: modules, comptime and runtime, main flows, memory, tests | [docs/architecture.md](docs/architecture.md) |
 | Why a choice was made | [docs/adr/README.md](docs/adr/README.md) |
