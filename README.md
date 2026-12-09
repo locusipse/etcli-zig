@@ -25,13 +25,8 @@ Fetch the package into your project's `build.zig.zon` (pin to a released tag):
 zig fetch --save "git+https://github.com/locusipse/etcli-zig#v0.3.0"
 ```
 
-v0.3.0 is the upcoming release, the first that builds with Zig 0.17, and is
-not tagged yet; v0.2.0 and earlier need Zig 0.16. Until v0.3.0 is tagged,
-fetch the default branch, and switch to the tag once it is published:
-
-```sh
-zig fetch --save "git+https://github.com/locusipse/etcli-zig"
-```
+v0.3.0 is the first release that builds with Zig 0.17; v0.2.0 and earlier
+need Zig 0.16.
 
 That records the dependency under the name `etcli`. Then import it under
 whatever local name you prefer — the package exposes the same root under both

@@ -49,14 +49,8 @@ zig fetch --save "git+https://github.com/locusipse/etcli-zig#v0.3.0"
 `zig fetch --save` downloads the package and records it in `build.zig.zon`
 under the name `etcli`, with the URL and a content hash.
 
-**v0.3.0 is the next release and is not tagged yet.** It is the first release
-that builds with Zig 0.17; v0.2.0 and earlier need Zig 0.16. Until v0.3.0
-exists, fetch the default branch instead, and switch to the tag once it is
-published:
-
-```sh
-zig fetch --save "git+https://github.com/locusipse/etcli-zig"
-```
+v0.3.0 is the first release that builds with Zig 0.17; v0.2.0 and earlier
+need Zig 0.16.
 
 ## 3. Wire it into build.zig
 
