@@ -46,7 +46,7 @@ var rest_buf: [256][]const u8 = undefined;
 const max_list_flags = 16;
 const max_list_items = 128;
 var list_buf: [max_list_flags][max_list_items][]const u8 = undefined;
-var list_counts: [max_list_flags]usize = .{0} ** max_list_flags;
+var list_counts: [max_list_flags]usize = @splat(0);
 
 /// Module-static backing buffer for the resolved command path returned in a
 /// `.help` result. Like `rest_buf`, it lives at module scope so the slice
@@ -117,7 +117,7 @@ pub fn ResultUnion(comptime root: Cmd) type {
     comptime var names: [N][]const u8 = undefined;
     comptime var tag_values: [N]TagInt = undefined;
     comptime var types: [N]type = undefined;
-    comptime var union_attrs: [N]std.builtin.Type.UnionField.Attributes = undefined;
+    comptime var union_attrs: [N]std.builtin.Type.Union.FieldAttributes = undefined;
 
     inline for (leaves, 0..) |leaf, i| {
         names[i] = comptime pathToTag(leaf.path);
@@ -489,14 +489,15 @@ fn parseLeaf(
     // are left undefined and the required-flag check below guarantees they
     // get filled (or the parser errors out before returning).
     var args: Args = undefined;
-    inline for (@typeInfo(Args).@"struct".fields) |fld| {
-        if (fld.defaultValue()) |dv| {
-            @field(args, fld.name) = dv;
+    const args_info = @typeInfo(Args).@"struct";
+    inline for (args_info.field_names, args_info.field_types, args_info.field_attrs) |name, FieldType, attrs| {
+        if (attrs.defaultValue(FieldType)) |dv| {
+            @field(args, name) = dv;
         }
     }
 
     // Reset the shared list-flag accumulator for this parse.
-    list_counts = .{0} ** max_list_flags;
+    list_counts = @splat(0);
 
     // Reset the deprecated-flag record for this parse. The runner reads it
     // after a successful parse to warn on used-but-deprecated flags.
@@ -505,7 +506,7 @@ fn parseLeaf(
     // Track which flags have been set so we can detect dupes and required
     // misses. Comptime-sized bitset (well, bool array) because the flag
     // count is comptime-known.
-    var seen: [all_flags.len]bool = .{false} ** all_flags.len;
+    var seen: [all_flags.len]bool = @splat(false);
 
     // Positional collection: comptime-sized array; the parser only fills
     // as many as the leaf declares.

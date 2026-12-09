@@ -111,7 +111,7 @@ pub fn ValueType(comptime k: Kind) type {
 
 /// Comptime: derive a Zig-safe field name from a flag's `--long-name`.
 /// Strips the leading "--" and replaces hyphens with underscores. The
-/// 0.16 type-reify builtins take `[]const u8` field names; no sentinel
+/// type-reify builtins take `[]const u8` field names; no sentinel
 /// is required.
 pub fn flagFieldName(comptime flag: Flag) []const u8 {
     const stripped = comptime stripDashes(flag.long);

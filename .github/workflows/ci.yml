@@ -22,17 +22,16 @@ jobs:
         # The default `test` step shells out to scripts/*.sh for compile-fail
         # and lint gates, so the matrix is POSIX-only. See docs/ci.md.
         os: [ubuntu-latest, macos-latest]
-    env:
-      ZIG_VERSION: 0.16.0
     steps:
       - uses: actions/checkout@v5
 
       # Download the pinned Zig toolchain directly from the official source.
-      # Avoids third-party setup actions (which lagged the 0.16 arch-os tarball
-      # rename) and the flaky community mirror pool.
+      # Avoids third-party setup actions (which have lagged upstream tarball
+      # renames) and the flaky community mirror pool.
       - name: Set up Zig
         run: |
           set -euo pipefail
+          ZIG_VERSION="$(cat .zig-version)"
           case "${{ runner.os }}-${{ runner.arch }}" in
             Linux-X64)   ZIG_TARGET=x86_64-linux ;;
             Linux-ARM64) ZIG_TARGET=aarch64-linux ;;

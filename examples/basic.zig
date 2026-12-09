@@ -9,7 +9,7 @@ const root = cli.Cmd{
         .{ .long = "--verbose", .short = 'v', .kind = .bool, .desc = "Enable verbose output", .default = .{ .bool = false } },
     },
     .doc = .{
-        .homepage = "https://github.com/rdrsss/etcli",
+        .homepage = "https://github.com/locusipse/etcli-zig",
         .license = "MIT",
         .version = "0.1.0",
     },

@@ -75,10 +75,10 @@ test "duplicate scalar spellings are rejected regardless of syntax" {
 // (so `errorKindName` resolves). Seeded for deterministic, reproducible runs.
 test "parse is total over random token sequences" {
     const vocab = [_][]const u8{
-        "run",      "--name",     "demo",      "--name=demo", "-ndemo",
-        "--count",  "5",          "--count=9", "-c3",         "-v",
-        "--verbose", "--no-verbose", "--",      "-5",          "--bogus",
-        "alpha",    "beta",       "",          "-",           "x",
+        "run",       "--name",       "demo",      "--name=demo", "-ndemo",
+        "--count",   "5",            "--count=9", "-c3",         "-v",
+        "--verbose", "--no-verbose", "--",        "-5",          "--bogus",
+        "alpha",     "beta",         "",          "-",           "x",
     };
 
     var prng = std.Random.DefaultPrng.init(0xC0FFEE_1234);

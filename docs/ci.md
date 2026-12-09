@@ -6,7 +6,7 @@ their CLIs.
 Recommended matrix:
 
 - `ubuntu-latest` and `macos-latest`
-- Zig `0.16.0` (pinned; the manifest's `minimum_zig_version` is a floor, not a
+- Zig `0.17.1` (pinned in `.zig-version`; the manifest's `minimum_zig_version` is a floor, not a
   build pin)
 - `Debug` for default development coverage
 - `ReleaseSafe` before tags or published package updates
