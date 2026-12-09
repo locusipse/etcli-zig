@@ -1,3 +1,5 @@
+//! Contract tests for `cli.dispatch`: it calls a leaf handler with typed args, renders help, formats parse errors and propagates handler errors.
+
 const std = @import("std");
 const cli = @import("cli");
 

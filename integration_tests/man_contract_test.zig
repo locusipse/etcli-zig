@@ -1,3 +1,5 @@
+//! Contract tests for generated man pages: conventional sections, per-command pages, inherited flags, metadata options, writer output and roff escaping.
+
 const std = @import("std");
 const cli = @import("cli");
 

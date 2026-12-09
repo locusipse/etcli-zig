@@ -1,3 +1,5 @@
+//! Contract tests for the artifact helpers: deterministic names, generated content, install-intent metadata and no filesystem access in normal use.
+
 const std = @import("std");
 const cli = @import("cli");
 

@@ -1,3 +1,5 @@
+//! Contract tests for generated help and for the flag and command completions of bash, zsh and fish; value completions are tested in `completion_value_contract_test.zig`.
+
 const std = @import("std");
 const cli = @import("cli");
 

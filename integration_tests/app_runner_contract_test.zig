@@ -1,3 +1,5 @@
+//! Contract tests for the runner (`cli.run`): env fallback for flags, exit codes and stdout/stderr routing, the handler-error hook, deprecation warnings and the color policy.
+
 const std = @import("std");
 const cli = @import("cli");
 

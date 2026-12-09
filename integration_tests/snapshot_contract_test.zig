@@ -1,3 +1,5 @@
+//! Golden snapshot tests: the man page, help, bash, zsh and fish completions and schema must match their stored output exactly.
+
 const std = @import("std");
 const cli = @import("cli");
 const tree = @import("snapshot_tree.zig");

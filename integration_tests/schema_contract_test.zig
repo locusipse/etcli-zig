@@ -1,3 +1,5 @@
+//! Contract tests for the generated schema: the flat command list, the opt-in command tree, rendering options, visibility rules, determinism and writer output.
+
 const std = @import("std");
 const cli = @import("cli");
 

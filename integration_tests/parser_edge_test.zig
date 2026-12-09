@@ -1,3 +1,5 @@
+//! Edge-case tests for the parser: `--` and lone `-`, unknown flags and subcommands, extra positionals, capture and list caps, and reuse of the module-static result slices.
+
 const std = @import("std");
 const cli = @import("cli");
 

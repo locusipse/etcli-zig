@@ -1,3 +1,5 @@
+//! Contract tests for the parser's flag spellings: explicit bool values and negation, short bool bundles, attached short values and the ambiguities it rejects.
+
 const std = @import("std");
 const cli = @import("cli");
 
