@@ -274,7 +274,7 @@ fn validateCompletion(comptime kind: []const u8, comptime name: []const u8, comp
                 // value cannot inject command substitution or break the
                 // generated word list.
                 // Dynamic/complex values belong in application-owned
-                // completion commands (see README).
+                // completion commands (docs/guides/completions.md).
                 for (value) |c| {
                     if (!isSafeCompletionChar(c)) {
                         @compileError("validate: " ++ kind ++ " '" ++ name ++ "' has completion value '" ++ value ++ "' with an unsafe character; static values must be shell-safe (alphanumerics and - _ . / @ % + , =)");
