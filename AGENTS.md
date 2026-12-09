@@ -67,7 +67,7 @@ Register every new top-level directory or document in this table.
 ## Workflow
 
 Follow [git.md](https://github.com/locusipse/project-standards/blob/main/general/git.md):
-branch by intent, never commit to `master`, open draft pull requests, and
+branch by intent, never commit to `main`, open draft pull requests, and
 the owner merges. Sign off every commit (`git commit -s`).
 
 Before reporting work done, run `zig build test --summary all` and
