@@ -171,7 +171,7 @@ fn runWithParse(argv: []const []const u8, out: *std.Io.Writer, err: *std.Io.Writ
         return 2;
     };
     switch (result) {
-        .help => |path| try writeHelp(root, &.{}, path, out),
+        .help => |path| try cli.writeHelp(root, path, out),
         .match => |command| switch (command) {
             .install => |args| try install(args),
             .remove => |args| try out.print("removing {s}\n", .{args.package}),
@@ -182,28 +182,6 @@ fn runWithParse(argv: []const []const u8, out: *std.Io.Writer, err: *std.Io.Writ
         },
     }
     return 0;
-}
-
-/// Write the help page for a path only known at run time. Help text is built
-/// at compile time, so walk the tree and compare paths.
-fn writeHelp(
-    comptime node: cli.Cmd,
-    comptime node_path: []const []const u8,
-    path: []const []const u8,
-    out: *std.Io.Writer,
-) !void {
-    if (samePath(node_path, path)) {
-        return out.writeAll(comptime cli.helpText(root, node_path));
-    }
-    inline for (node.cmds) |child| {
-        try writeHelp(child, node_path ++ .{child.name}, path, out);
-    }
-}
-
-fn samePath(a: []const []const u8, b: []const []const u8) bool {
-    if (a.len != b.len) return false;
-    for (a, b) |x, y| if (!std.mem.eql(u8, x, y)) return false;
-    return true;
 }
 
 pub fn main(init: std.process.Init) !void {

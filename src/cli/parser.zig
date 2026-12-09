@@ -220,8 +220,7 @@ pub fn dispatch(
     };
     switch (result) {
         .help => |path| {
-            const text = helpForAnyPath(root, path) orelse comptime help_mod.helpText(root, &.{});
-            try writer.print("{s}", .{text});
+            try help_mod.writeHelp(root, path, writer);
             try writer.flush();
             return;
         },
@@ -229,23 +228,6 @@ pub fn dispatch(
             try invokeMatch(root, u, writer);
         },
     }
-}
-
-// Comptime path-to-help dispatcher. We can't compute help text from a
-// runtime path slice, so the dispatcher matches the runtime path against
-// every known path at comptime via `inline for`.
-fn helpForAnyPath(comptime root: Cmd, runtime_path: []const []const u8) ?[]const u8 {
-    if (runtime_path.len == 0) return comptime help_mod.helpText(root, &.{});
-    // Walk every node (parents AND leaves) so a path like ["plan"] —
-    // which is a parent, not a leaf — renders that group's help instead
-    // of falling back to root.
-    const nodes = comptime cmd_mod.allNodes(root);
-    inline for (nodes) |node| {
-        if (pathsEqual(node.path, runtime_path)) {
-            return comptime help_mod.helpText(root, node.path);
-        }
-    }
-    return null;
 }
 
 fn pathsEqual(a: []const []const u8, b: []const []const u8) bool {

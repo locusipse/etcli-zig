@@ -81,6 +81,48 @@ pub fn writeText(
     try writer.writeAll(comptime helpTextWithOptions(root, path, options));
 }
 
+/// Returns the help page for a path known only at run time, such as the
+/// path in a `.help` result from `cli.parse`, rendered with `options`. The
+/// path holds canonical names (empty for the root). Every page is still
+/// generated at comptime: this compares `path` with each node of the tree,
+/// groups included, and returns that node's page, or null when no node has
+/// that path.
+pub fn textForPath(
+    comptime root: cmd_mod.Cmd,
+    path: []const []const u8,
+    comptime options: Options,
+) ?[]const u8 {
+    if (path.len == 0) return comptime helpTextWithOptions(root, &.{}, options);
+    const nodes = comptime cmd_mod.allNodes(root);
+    inline for (nodes) |node| {
+        if (pathsEqual(node.path, path)) {
+            return comptime helpTextWithOptions(root, node.path, options);
+        }
+    }
+    return null;
+}
+
+/// Writes the plain help page for a path known only at run time to `writer`
+/// (SPEC-API-4). Use it with `cli.parse`: on a `.help` result, pass its
+/// path. A path that names no command writes the root's page. Does not
+/// flush. Errors are the writer's.
+pub fn writeHelp(
+    comptime root: cmd_mod.Cmd,
+    path: []const []const u8,
+    writer: *std.Io.Writer,
+) std.Io.Writer.Error!void {
+    const text = textForPath(root, path, .{}) orelse comptime helpText(root, &.{});
+    try writer.writeAll(text);
+}
+
+fn pathsEqual(a: []const []const u8, b: []const []const u8) bool {
+    if (a.len != b.len) return false;
+    for (a, b) |aa, bb| {
+        if (!std.mem.eql(u8, aa, bb)) return false;
+    }
+    return true;
+}
+
 fn renderCmd(
     comptime root: cmd_mod.Cmd,
     comptime node: cmd_mod.Cmd,
@@ -423,6 +465,32 @@ test "helpText for root includes top-level commands and flags" {
     try std.testing.expect(std.mem.indexOf(u8, text, "task") != null);
     try std.testing.expect(std.mem.indexOf(u8, text, "--verbose") != null);
     try std.testing.expect(std.mem.indexOf(u8, text, "Enable verbose output") != null);
+}
+
+test "writeHelp writes the page for a runtime path, groups included" {
+    var buf: [8192]u8 = undefined;
+    // Build the paths at run time, as a parse result would.
+    var names = [_][]const u8{ "task", "add" };
+    const runtime_path: []const []const u8 = names[0..];
+    const cases = .{
+        .{ runtime_path[0..0], comptime helpText(test_root, &.{}) },
+        .{ runtime_path[0..1], comptime helpText(test_root, &.{"task"}) },
+        .{ runtime_path[0..2], comptime helpText(test_root, &.{ "task", "add" }) },
+    };
+    inline for (cases) |case| {
+        var out: std.Io.Writer = .fixed(&buf);
+        try writeHelp(test_root, case[0], &out);
+        try std.testing.expectEqualStrings(case[1], out.buffered());
+    }
+}
+
+test "writeHelp writes the root page for a path that names no command" {
+    var buf: [8192]u8 = undefined;
+    var out: std.Io.Writer = .fixed(&buf);
+    var names = [_][]const u8{"nope"};
+    try writeHelp(test_root, names[0..], &out);
+    try std.testing.expectEqualStrings(comptime helpText(test_root, &.{}), out.buffered());
+    try std.testing.expect(textForPath(test_root, names[0..], .{}) == null);
 }
 
 test "helpText for leaf includes flags and positionals" {

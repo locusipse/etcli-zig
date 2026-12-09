@@ -107,6 +107,11 @@ and `--about` write stdout and return `0`; parse errors write stderr and return
 `Flag.env` fallback described below and warns on stderr when the invoked command
 or a used flag is deprecated.
 
+To call your own functions instead of handlers, parse with `cli.parse` and
+switch on the typed result. `cli.formatError` prints a parse error and
+`cli.writeHelp` prints the help page for a `.help` result's path, groups
+included. See [Three ways to run a tree](docs/guides/commands.md#three-ways-to-run-a-tree).
+
 ### Colorized help
 
 `cli.run` can colorize generated help. Because help is built at comptime, the

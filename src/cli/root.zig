@@ -176,6 +176,9 @@ pub const RunOptions = app_mod.Options;
 pub const ExitCodes = app_mod.ExitCodes;
 /// Whether `run` colours help; see `app.ColorMode`.
 pub const ColorMode = app_mod.ColorMode;
+/// Writes the plain help page for a runtime path, such as a `.help` result's
+/// path from `parse`; see `help.writeHelp`.
+pub const writeHelp = help_mod.writeHelp;
 /// Parses argv into a `Result` without writing anything; see `parser.parse`.
 pub const parse = parser.parse;
 /// Parses argv and calls the matched handler, writing help and errors to one

@@ -536,6 +536,14 @@ Implemented in `src/cli/parser.zig`.
 - **SPEC-API-3.** `cli.deprecatedFlagsSeen()` returns the canonical long
   names of deprecated flags that the last leaf parse matched, each once, in
   first-use order.
+- **SPEC-API-4.** `cli.writeHelp(root, path, writer)` writes the plain help
+  page of the command at `path` to `writer`, without flushing. `path` is
+  known only at run time, typically the path of a `.help` result from
+  `parse`. It holds canonical names, is empty for the root, and may name a
+  group as well as a leaf. A path that names no command writes the root's
+  page. This is the page `dispatch` writes for the same path. With `parse`
+  and `formatError`, it lets a program print help and errors and call its
+  own functions on a match, without handlers in the tree.
 
 ### The runner: cli.run
 
