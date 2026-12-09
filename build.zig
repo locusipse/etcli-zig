@@ -1,3 +1,7 @@
+//! Build graph of the etcli package: the `cli` and `etcli` library modules, the
+//! unit, integration, compile-fail, lint and example tests behind `zig build
+//! test`, and the `snapshots-update` step. It declares no dependency beyond `std`.
+
 const std = @import("std");
 
 pub fn build(b: *std.Build) void {
