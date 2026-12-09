@@ -1,3 +1,4 @@
+//! Must not compile: a flag has an empty `value_name`.
 const cli = @import("cli");
 
 const root = cli.Cmd{

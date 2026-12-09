@@ -1,3 +1,4 @@
+//! Must not compile: a flag group lists the same flag twice.
 const cli = @import("cli");
 
 const root = cli.Cmd{

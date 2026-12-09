@@ -1,3 +1,4 @@
+//! Must not compile: two arguments generate the same args field.
 const cli = @import("cli");
 
 const root = cli.Cmd{

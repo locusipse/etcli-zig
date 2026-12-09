@@ -1,3 +1,4 @@
+//! Must not compile: a short flag is malformed.
 const cli = @import("cli");
 
 const root = cli.Cmd{

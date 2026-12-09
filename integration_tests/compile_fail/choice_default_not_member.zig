@@ -1,3 +1,4 @@
+//! Must not compile: a choice flag's default is not one of its choices.
 const cli = @import("cli");
 
 const root = cli.Cmd{

@@ -1,3 +1,4 @@
+//! Must not compile: an exit code has an empty description.
 const cli = @import("cli");
 
 const root = cli.Cmd{

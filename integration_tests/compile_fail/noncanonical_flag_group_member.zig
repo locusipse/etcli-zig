@@ -1,3 +1,4 @@
+//! Must not compile: a flag group refers to a flag by an alias, not its canonical long name.
 const cli = @import("cli");
 
 const root = cli.Cmd{

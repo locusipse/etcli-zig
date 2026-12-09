@@ -1,3 +1,4 @@
+//! Must not compile: a hidden flag collides with a bool flag's implicit `--no-` form.
 const cli = @import("cli");
 
 const root = cli.Cmd{

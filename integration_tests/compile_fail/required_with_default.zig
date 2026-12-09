@@ -1,3 +1,4 @@
+//! Must not compile: a flag is both required and has a default.
 const cli = @import("cli");
 
 const root = cli.Cmd{

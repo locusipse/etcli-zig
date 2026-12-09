@@ -1,3 +1,4 @@
+//! Must not compile: a required positional follows an optional one.
 const cli = @import("cli");
 
 const root = cli.Cmd{

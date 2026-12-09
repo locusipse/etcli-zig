@@ -1,3 +1,4 @@
+//! Must not compile: a flag group declares no flags.
 const cli = @import("cli");
 
 const root = cli.Cmd{

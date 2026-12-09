@@ -1,3 +1,4 @@
+//! Must not compile: a flag is both a count and a list.
 const cli = @import("cli");
 
 const root = cli.Cmd{

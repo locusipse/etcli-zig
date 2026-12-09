@@ -1,3 +1,4 @@
+//! Must not compile: a bool flag defines a `value_name`.
 const cli = @import("cli");
 
 const root = cli.Cmd{
