@@ -7,7 +7,7 @@ By participating, you agree to abide by the [Code of Conduct](CODE_OF_CONDUCT.md
 
 ## Prerequisites
 
-- Zig `0.17.x` (`.zig-version` pins the exact version, and CI reads it; `minimum_zig_version` in
+- Zig `0.17.x` (`.zig-version` pins the exact version, and the CI workflow reads it; `minimum_zig_version` in
   `build.zig.zon` is a floor, not a guarantee that newer majors work).
 - Optional, for the documentation/completion lint gates:
   - `mandoc` — strict man-page linting.

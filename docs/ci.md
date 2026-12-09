@@ -23,7 +23,11 @@ zig build test --summary all
 ```
 
 The committed workflow lives at `.github/workflows/ci.yml` and runs this command
-on every push to `master`, every pull request, and every `v*` tag.
+only when started by hand (`gh workflow run ci.yml --ref <branch>`, or the
+Actions tab). It has no push, pull request or tag trigger: locusipse
+workflows run by hand only ([ci:manual-only](https://github.com/locusipse/project-standards/blob/main/general/ci.md)).
+The gate before reporting work done, and before a release tag, is the same
+command run locally.
 
 The test step compiles the package, downstream import fixtures, integration
 tests, compile-fail validation fixtures, generated artifact snapshots,
