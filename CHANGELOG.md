@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-09
+
 ### Changed
 
 - Requires Zig 0.17.x (`minimum_zig_version` is 0.17.1). Zig 0.17 removed the
@@ -52,7 +54,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
     environment example no longer uses `std.posix.getenv`, which Zig 0.17
     does not have; the packaging examples use the Zig 0.17 build and
     `std.Io.Dir` APIs; `.path` completes files only on flags; flag groups are
-    enforced only on the matched leaf; `v0.3.0` is not tagged yet.
+    enforced only on the matched leaf.
   - The 0.2.0 entry below says completion already exposed aliases; it never
     did. Completion offers neither command nor flag aliases as candidates;
     a typed flag alias is only recognised so its value can be completed.
@@ -202,7 +204,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Validation and generator diagnostics are name-agnostic (no `cli.` prefix) so
   `etc_cli` importers see matching messages.
 
-[Unreleased]: https://github.com/locusipse/etcli-zig/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/locusipse/etcli-zig/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/locusipse/etcli-zig/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/locusipse/etcli-zig/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/locusipse/etcli-zig/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/locusipse/etcli-zig/releases/tag/v0.1.0
