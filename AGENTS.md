@@ -18,6 +18,7 @@ what is specific to this repository.
 | What etcli does: the tree model, parsing rules, validation, entry points, generated outputs (with SPEC- IDs to cite) | [docs/spec.md](docs/spec.md) |
 | How it is built: modules, comptime and runtime, main flows, memory, tests | [docs/architecture.md](docs/architecture.md) |
 | Why a choice was made | [docs/adr/README.md](docs/adr/README.md) |
+| A change being specified before it is built: requirements and acceptance checks | `specs/<feature>/v<n>/` ([handler context](specs/handler-context/v1/spec.md)) |
 | A first CLI in a few minutes | [docs/quickstart.md](docs/quickstart.md) |
 | Using a feature in depth, including how to organise a growing CLI across files | [docs/guides/README.md](docs/guides/README.md) |
 | Building, testing, compile-fail fixtures, snapshots | [CONTRIBUTING.md](CONTRIBUTING.md) |
