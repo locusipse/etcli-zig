@@ -1,8 +1,8 @@
 name: CI
 
 # Runs only by hand (Actions tab, or `gh workflow run ci.yml --ref <branch>`).
-# The locusipse standard ci:manual-only forbids push and pull_request triggers:
-# automatic runs flood notifications. The gate is `zig build test` run locally.
+# By locusipse policy it has no push, pull_request or tag trigger: automatic
+# runs flood notifications. The gate is `zig build test` run locally.
 on:
   workflow_dispatch:
 

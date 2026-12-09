@@ -25,7 +25,8 @@ zig build test --summary all
 The committed workflow lives at `.github/workflows/ci.yml` and runs this command
 only when started by hand (`gh workflow run ci.yml --ref <branch>`, or the
 Actions tab). It has no push, pull request or tag trigger: locusipse
-workflows run by hand only ([ci:manual-only](https://github.com/locusipse/project-standards/blob/main/general/ci.md)).
+workflows run by hand only, because automatic runs flood the feedback loop
+of the agents and people working on a branch with notifications.
 The gate before reporting work done, and before a release tag, is the same
 command run locally.
 
