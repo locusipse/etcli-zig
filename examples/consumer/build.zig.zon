@@ -1,0 +1,13 @@
+.{
+    .name = .todo,
+    .version = "0.0.0",
+    .fingerprint = 0x5a0eb6a061ff348d,
+    .minimum_zig_version = "0.17.1",
+    .dependencies = .{
+        // A project outside this repository gets this entry from
+        // `zig fetch --save "git+https://github.com/locusipse/etcli-zig#<tag>"`,
+        // which records a url and a hash instead of a path.
+        .etcli = .{ .path = "../.." },
+    },
+    .paths = .{ "build.zig", "build.zig.zon", "src", "tests" },
+}
