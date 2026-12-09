@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
-//
-// The todo command tree and its handlers. main.zig runs it; commands_test.zig
-// tests it without starting a process.
+
+//! The todo command tree and its handlers. main.zig runs it; commands_test.zig
+//! tests it without starting a process.
 const std = @import("std");
 const cli = @import("cli");
 const policy = @import("policy.zig");

@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
-//
-// Example for docs/guides/flags-and-arguments.md: one command per topic, each
-// printing the values it parsed so the guide can show exactly what a command
-// line turns into.
-//
-//   zig build flags -- serve --port 8080 -vv --tag a --tag b
-//   zig build flags -- copy src.txt dst.txt
-//   zig build flags -- exec -- ls -la
+
+//! Example for docs/guides/flags-and-arguments.md: one command per topic, each
+//! printing the values it parsed so the guide can show exactly what a command
+//! line turns into.
+//!
+//!   zig build flags -- serve --port 8080 -vv --tag a --tag b
+//!   zig build flags -- copy src.txt dst.txt
+//!   zig build flags -- exec -- ls -la
 const std = @import("std");
 const cli = @import("cli");
 

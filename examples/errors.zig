@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
-//
-// Example for docs/guides/errors-and-exit-codes.md: parse errors as text and
-// as JSON, custom exit codes, handler errors mapped to exit codes, and
-// deprecation warnings.
-//
-//   zig build errors -- fetch --retries x https://example.com
-//   FETCHY_ERRORS=json zig build errors -- fetch --retries x https://example.com
-//   zig build errors -- fetch https://example.com/missing
+
+//! Example for docs/guides/errors-and-exit-codes.md: parse errors as text and
+//! as JSON, custom exit codes, handler errors mapped to exit codes, and
+//! deprecation warnings.
+//!
+//!   zig build errors -- fetch --retries x https://example.com
+//!   FETCHY_ERRORS=json zig build errors -- fetch --retries x https://example.com
+//!   zig build errors -- fetch https://example.com/missing
 const std = @import("std");
 const cli = @import("cli");
 

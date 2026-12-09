@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
-//
-// The other way to write a handler file: it imports main.zig, declares its
-// own path in the tree and casts its arguments itself. It works, but the
-// path here must match where main.zig puts the command; main.zig checks that
-// at compile time.
+
+//! The other way to write a handler file: it imports main.zig, declares its
+//! own path in the tree and casts its arguments itself. It works, but the
+//! path here must match where main.zig puts the command; main.zig checks that
+//! at compile time.
 const std = @import("std");
 const cli = @import("cli");
 const main = @import("../../main.zig");

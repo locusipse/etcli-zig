@@ -7,35 +7,56 @@
 const std = @import("std");
 const flag_mod = @import("flag.zig");
 
-/// Tagged error kinds returned from `parser.parse`. Each kind is matched
-/// against a `Detail` payload that carries the offending input slice and
-/// any structured context (which command, which flag, etc.).
+/// The error set `parse` and `dispatch` return (SPEC-ERR-1). Each error comes
+/// with a `Detail` that carries the offending input and context. The set is
+/// closed: these are all the parse errors there are.
 pub const Parse = error{
+    /// A dash-led token names no visible flag; `arg`, maybe `suggestion`.
     UnknownFlag,
+    /// A non-bool flag is the last token with no `=value`; `flag`.
     MissingValue,
+    /// A value failed its kind conversion, its `choices` or its validator;
+    /// `flag` or `positional`, `arg`, maybe `message` and `suggestion`.
     InvalidValue,
+    /// A required flag is absent; `flag`.
     MissingRequired,
+    /// A required positional is absent; `positional`, the first one missing.
     MissingRequiredPositional,
+    /// A positional token beyond the declared ones, or past the `rest_field`
+    /// capacity of 256; `arg`.
     TooManyPositionals,
+    /// The path names a group and the tail is not empty, or argv is empty;
+    /// `arg`, `cmd_path`, maybe `suggestion`.
     UnknownSubcommand,
+    /// More than 512 tail tokens, or more than 128 items for one list flag;
+    /// `arg`, and `flag` for the list cap.
     UnexpectedArgument,
+    /// A non-list, non-count flag appeared twice under any spelling; `flag`.
     DuplicateFlag,
+    /// A flag group's rule failed; `group`, `group_mode`, `group_flags`,
+    /// `cmd_path`.
     FlagGroupViolation,
 };
 
 /// Structured error context. The parser fills this in alongside returning a
 /// `Parse` error so the caller can render a useful message via `format`.
-/// Pointers are into the argv / cmd tree the caller owns; no allocation.
+/// Strings point into argv, the comptime command tree or static text; nothing
+/// is allocated. Undefined after a successful parse.
 pub const Detail = struct {
+    /// The error that was returned.
     kind: Parse,
-    /// The offending argv slice, when applicable.
+    /// The offending argv token, when applicable. For the 512-token tail
+    /// limit it is the text `too many tokens`.
     arg: ?[]const u8 = null,
     /// The flag long name, when applicable.
     flag: ?[]const u8 = null,
     /// The positional name, when applicable.
     positional: ?[]const u8 = null,
-    /// The matched-so-far command path (space-separated), useful in
-    /// "unknown subcommand of `tool task ...`" style messages.
+    /// Where the error happened. For `FlagGroupViolation` it is the full
+    /// command path with the root name, space-separated (`tool optional`).
+    /// For `UnknownSubcommand` it is only the name of the command whose
+    /// children were searched (`task`, or the root name), not the full path
+    /// (SPEC-ISSUE-5). It is null for every other error.
     cmd_path: ?[]const u8 = null,
     /// Optional nearest known flag or subcommand spelling.
     suggestion: ?[]const u8 = null,
@@ -53,9 +74,12 @@ pub const Detail = struct {
 /// (via `structured`) when emitting errors as JSON or structured logs so
 /// consumers can branch on `kind_name` rather than a localized message. The
 /// `kind_name` values are part of the public contract (see `docs/release.md`).
-/// Re-exported from the package root as `StructuredError`.
+/// Re-exported from the package root as `StructuredError`. The other fields
+/// mean what they mean in `Detail`.
 pub const Structured = struct {
+    /// The error that was returned.
     kind: Parse,
+    /// `kindName(kind)`, such as `unknown_flag`.
     kind_name: []const u8,
     arg: ?[]const u8 = null,
     flag: ?[]const u8 = null,
@@ -106,8 +130,10 @@ pub fn kindName(kind: Parse) []const u8 {
     };
 }
 
-/// Render a parse error to a writer in the form `error: <kind>: <context>`.
-/// Caller decides whether stdout, stderr, or a buffered log gets the output.
+/// Writes a parse error to `writer` as one line, each part present only when
+/// its field is set (SPEC-ERR-2):
+/// `error: <phrase>[ (<message>)][: <flag>][: <<positional>>][: <group> (<mode>) [<flags>]][ (got <arg>)][ [in: <cmd_path>]][; did you mean <suggestion>?]`.
+/// Does not flush. Errors are the writer's.
 pub fn format(detail: Detail, writer: *std.Io.Writer) std.Io.Writer.Error!void {
     try writer.print("error: ", .{});
     switch (detail.kind) {
@@ -143,7 +169,7 @@ pub fn format(detail: Detail, writer: *std.Io.Writer) std.Io.Writer.Error!void {
     try writer.print("\n", .{});
 }
 
-// ---- tests ----
+// Tests.
 
 test "format renders unknown flag with context" {
     var buf: [256]u8 = undefined;

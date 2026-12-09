@@ -17,6 +17,46 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The repository moved to `locusipse/etcli-zig`; GitHub redirects the old
   address. Fetch URLs and links point to the new one.
 
+### Fixed
+
+- Documentation only: comments and the README now match the code. Every file
+  opens with a `//!` comment and every `pub` declaration under `src/cli/` has
+  a `///` comment. Corrected statements:
+  - The parser does depend on `cli.duration`: it converts `.duration` values
+    with it (`root.zig`, `duration.zig`).
+  - `parser.zig` documented `parse(root, path, argv)`; the signature is
+    `parse(root, argv, err_out)`.
+  - `--flag=true` and `--flag=false` work for bool flags; a comment said they
+    did not.
+  - Flag and positional validators run on the raw text before the kind
+    conversion, not after it (`flag.zig`, README). The 0.1.1 entry below
+    ("run after kind coercion") was wrong in the same way. Validators are
+    never called for bool and count flags.
+  - The dependency loop a typed-args handler causes is no longer quoted as
+    "length 3"; Zig 0.17.1 reports "length 2".
+  - The bad-handler cases are covered by the `bad_handler_*` compile-fail
+    fixtures, not only by hand; the commented-out cases in `cmd.zig` are
+    gone.
+  - `Detail.cmd_path` is the full path only for `FlagGroupViolation`; for
+    `UnknownSubcommand` it is the searched command's own name, and it is null
+    for every other error.
+  - Static completion values reach zsh through `_values` for flag values and
+    `_describe` for positional values (`validate.zig`).
+  - `deprecatedFlagsSeen` is reset only by a leaf parse, not by every parser
+    call.
+  - Positionals do receive tokens after `--`; a comment said they were
+    skipped.
+  - `comptime cli.validate(root);` at file scope is a syntax error; the
+    usage comments and README now show `comptime { cli.validate(root); }`.
+  - README: `cli.run` has warned for deprecated flags since 0.2.0; the
+    environment example no longer uses `std.posix.getenv`, which Zig 0.17
+    does not have; the packaging examples use the Zig 0.17 build and
+    `std.Io.Dir` APIs; `.path` completes files only on flags; flag groups are
+    enforced only on the matched leaf; `v0.3.0` is not tagged yet.
+  - The 0.2.0 entry below says completion already exposed aliases; it never
+    did. Completion offers neither command nor flag aliases as candidates;
+    a typed flag alias is only recognised so its value can be completed.
+
 ## [0.2.0] - 2026-06-12
 
 ### Added

@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: MIT
+
+//! Entry point of the todo CLI: turns the process arguments into argv and
+//! hands them, with stdout and stderr, to `commands.run`.
 const std = @import("std");
 const cli = @import("cli");
 const commands = @import("commands.zig");

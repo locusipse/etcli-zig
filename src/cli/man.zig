@@ -10,23 +10,41 @@ const doc_mod = @import("doc.zig");
 const flag_mod = @import("flag.zig");
 const duration_mod = @import("duration.zig");
 
+/// Rendering options for man pages (SPEC-MAN-1).
 pub const Options = struct {
+    /// Manual section in the `.TH` line, 1 to 9 inclusive; anything else is a
+    /// `@compileError` in `page`.
     section: u8 = 1,
+    /// `.TH` title; null means the page name in upper case.
     title: ?[]const u8 = null,
+    /// `.TH` date; empty means `1970-01-01`, so output is reproducible.
     date: []const u8 = "",
+    /// `.TH` source field, such as `tool 1.2.0`.
     source: []const u8 = "",
+    /// `.TH` manual field, such as `User Commands`.
     manual: []const u8 = "",
+    /// List ancestors' flags in OPTIONS as well as the command's own.
     include_inherited_flags: bool = true,
+    /// Render hidden commands and flags too.
     include_hidden: bool = false,
+    /// Render deprecated commands and flags, with their deprecation note.
     include_deprecated: bool = true,
 };
 
+/// One generated man page, as `allPages` returns it.
 pub const Page = struct {
+    /// Page name without section suffix, such as `tool-run` (see `pageName`).
     name: []const u8,
+    /// Canonical command path of the page; empty for the root.
     path: []const []const u8,
+    /// The roff text.
     data: []const u8,
 };
 
+/// Returns the `man(7)` roff page for the command at `path` under `root`
+/// (SPEC-MAN-2). The slice is comptime data and lives for the whole program.
+/// `@compileError` when `options.section` is outside 1 to 9 or `path` does
+/// not resolve.
 pub fn page(
     comptime root: cmd_mod.Cmd,
     comptime path: []const []const u8,
@@ -42,6 +60,8 @@ pub fn page(
     return comptime renderPage(root, target, path, options);
 }
 
+/// Writes the page `page(root, path, options)` returns to `writer`. Does not
+/// flush. Errors are the writer's.
 pub fn writePage(
     comptime root: cmd_mod.Cmd,
     comptime path: []const []const u8,
@@ -51,11 +71,17 @@ pub fn writePage(
     try writer.writeAll(comptime page(root, path, options));
 }
 
+/// Returns the root page, then the page of every visible descendant, depth
+/// first (SPEC-MAN-5). A hidden or excluded command's whole subtree is left
+/// out. Comptime data.
 pub fn allPages(comptime root: cmd_mod.Cmd, comptime options: Options) []const Page {
     @setEvalBranchQuota(20_000_000);
     return comptime allPagesForNode(root, root, &.{}, options);
 }
 
+/// Returns the man page name for `path`: the root name and the path joined
+/// with `-` (`tool`, `tool-run`), with no section suffix. Does not check that
+/// the path resolves.
 pub fn pageName(comptime root: cmd_mod.Cmd, comptime path: []const []const u8) []const u8 {
     comptime {
         var out: []const u8 = root.name;

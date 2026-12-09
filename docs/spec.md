@@ -443,8 +443,8 @@ Implemented in `src/cli/cmd.zig` and `src/cli/parser.zig`.
 
 ## 6. Compile-time validation
 
-Implemented in `src/cli/validate.zig`. Call `comptime cli.validate(root);`
-once next to the tree. Each rule stops compilation with an `@compileError`
+Implemented in `src/cli/validate.zig`. Call `cli.validate(root)` once, in a
+`comptime { ... }` block next to the tree. Each rule stops compilation with an `@compileError`
 whose message starts with `validate:`. Validation is not automatic: `parse`,
 `dispatch` and `run` do not call it, and an unvalidated tree can compile and
 misbehave.

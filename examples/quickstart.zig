@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
-//
-// The program that docs/quickstart.md builds step by step: a `greet` tool
-// with two subcommands, run through the `cli.run` runner.
-//
-//   zig build quickstart -- hello Ada
-//   zig build quickstart -- hello --greeting Hi Ada
-//   zig build quickstart -- --help
+
+//! The program that docs/quickstart.md builds step by step: a `greet` tool
+//! with two subcommands, run through the `cli.run` runner.
+//!
+//!   zig build quickstart -- hello Ada
+//!   zig build quickstart -- hello --greeting Hi Ada
+//!   zig build quickstart -- --help
 const std = @import("std");
 const cli = @import("cli");
 

@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: MIT
-//
-// Example for docs/guides/commands.md: a command tree with groups, aliases,
-// a hidden command, a deprecated command and inherited flags, driven in the
-// three ways etcli offers.
-//
-// The same tree runs through the runner (`cli.run`, the default), through
-// Result mode (`cli.parse` plus a switch) or through callback mode
-// (`cli.dispatch`). The EXAMPLE_MODE environment variable picks one
-// (`run`, `parse` or `dispatch`) so the guide can show all three from one
-// program; a real tool picks one and drops the variable.
-//
-//   zig build commands -- install left-pad
-//   EXAMPLE_MODE=parse zig build commands -- cache clean --all
+
+//! Example for docs/guides/commands.md: a command tree with groups, aliases,
+//! a hidden command, a deprecated command and inherited flags, driven in the
+//! three ways etcli offers.
+//!
+//! The same tree runs through the runner (`cli.run`, the default), through
+//! Result mode (`cli.parse` plus a switch) or through callback mode
+//! (`cli.dispatch`). The EXAMPLE_MODE environment variable picks one
+//! (`run`, `parse` or `dispatch`) so the guide can show all three from one
+//! program; a real tool picks one and drops the variable.
+//!
+//!   zig build commands -- install left-pad
+//!   EXAMPLE_MODE=parse zig build commands -- cache clean --all
 const std = @import("std");
 const cli = @import("cli");
 
@@ -92,7 +92,7 @@ comptime {
     cli.validate(root);
 }
 
-// ---- callback-mode handlers (used by `cli.run` and `cli.dispatch`) ----
+// Callback-mode handlers (used by `cli.run` and `cli.dispatch`).
 
 fn handleInstall(args_ptr: *const anyopaque) anyerror!void {
     const args = cli.castArgs(root, &.{"install"}, args_ptr);
@@ -124,7 +124,7 @@ fn handleDebugState(args_ptr: *const anyopaque) anyerror!void {
     try stdout.print("state: ok\n", .{});
 }
 
-// ---- the work itself, typed with cli.ArgsType ----
+// The work itself, typed with cli.ArgsType.
 
 const InstallArgs = cli.ArgsType(root, &.{"install"});
 const CacheCleanArgs = cli.ArgsType(root, &.{ "cache", "clean" });
@@ -139,7 +139,7 @@ fn cacheClean(args: CacheCleanArgs) !void {
     try stdout.print("cleaning {s}{s}\n", .{ args.cache_dir, if (args.all) " and the index" else "" });
 }
 
-// ---- the three ways to drive the tree ----
+// The three ways to drive the tree.
 
 fn runWithRunner(argv: []const []const u8, out: *std.Io.Writer, err: *std.Io.Writer) !u8 {
     return cli.run(root, .{ .argv = argv, .stdout = out, .stderr = err });

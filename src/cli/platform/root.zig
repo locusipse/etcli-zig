@@ -7,6 +7,14 @@
 
 const std = @import("std");
 
+/// Returns the process arguments (`init.minimal.args` from
+/// `std.process.Init`) as a slice, `argv[0]` included, with the slice and
+/// every string copied into `allocator` (SPEC-PLAT-1). The caller owns the
+/// result and frees it with `freeArgv` using the same allocator.
+///
+/// Fails with `error.OutOfMemory` or an error from creating the platform's
+/// argument iterator; the error set is inferred. On failure everything
+/// copied so far is freed.
 pub fn argv(
     allocator: std.mem.Allocator,
     args_source: std.process.Args,
@@ -36,8 +44,8 @@ pub fn argv(
     return out;
 }
 
-/// Deep-copy a borrowed argv slice into allocator-owned storage. Pairs with
-/// `freeArgv`. Exposed so the dupe + error-cleanup path is unit-testable
+/// Returns a deep copy of `args` in `allocator`; the caller frees it with
+/// `freeArgv`. Fails with `error.OutOfMemory`, after freeing what it copied. Exposed so the dupe + error-cleanup path is unit-testable
 /// without a real process args source (which `argv` requires).
 pub fn dupeArgv(allocator: std.mem.Allocator, args: []const []const u8) ![]const []const u8 {
     const out = try allocator.alloc([]const u8, args.len);
@@ -53,12 +61,14 @@ pub fn dupeArgv(allocator: std.mem.Allocator, args: []const []const u8) ![]const
     return out;
 }
 
+/// Frees every string of `args` and then the slice itself, as `argv` or
+/// `dupeArgv` allocated them with `allocator`.
 pub fn freeArgv(allocator: std.mem.Allocator, args: []const []const u8) void {
     for (args) |arg| allocator.free(arg);
     allocator.free(args);
 }
 
-// ---- tests ----
+// Tests.
 
 test "dupeArgv deep-copies and round-trips through freeArgv" {
     const src: []const []const u8 = &.{ "tool", "task", "add", "--title", "hi" };

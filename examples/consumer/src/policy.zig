@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
-//
-// A house rule that cli.validate does not check: every command that users
-// can see has a description. commands.zig calls it next to cli.validate, and
-// tests/compile_fail/ proves it rejects a tree that breaks it.
+
+//! A house rule that cli.validate does not check: every command that users
+//! can see has a description. commands.zig calls it next to cli.validate, and
+//! tests/compile_fail/ proves it rejects a tree that breaks it.
 const cli = @import("cli");
 
 pub fn check(comptime root: cli.Cmd) void {

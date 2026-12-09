@@ -137,7 +137,7 @@ From [`examples/organized/handlers.zig`](../../examples/organized/handlers.zig).
 ## main.zig: configuration
 
 ```zig
-// ---- configuration ----
+// Configuration.
 
 const version = "0.1.0";
 

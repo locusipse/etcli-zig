@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
-//
-// The build file of a project that uses etcli: the CLI itself, its tests,
-// and a compile-fail check of its own comptime rules. etcli's own test step
-// runs `zig build test` here.
+
+//! The build file of a project that uses etcli: the CLI itself, its tests,
+//! and a compile-fail check of its own comptime rules. etcli's own test step
+//! runs `zig build test` here.
 const std = @import("std");
 
 pub fn build(b: *std.Build) void {

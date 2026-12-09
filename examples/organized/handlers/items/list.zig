@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: MIT
+
+//! The `items list` verb: its command declaration and its handler.
 const std = @import("std");
 const cli = @import("cli");
 const Context = @import("../../context.zig").Context;

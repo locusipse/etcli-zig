@@ -15,17 +15,27 @@ const flag = @import("flag.zig");
 const doc_mod = @import("doc.zig");
 const meta_mod = @import("meta.zig");
 
-/// One node in the command tree.
+/// One node in the command tree, known at compile time (SPEC-TREE-1).
 ///
-/// `cmds` and `flags` are sliced so a sub-tree can be defined as a separate
-/// `const` and pulled in by reference (`.cmds = subtree.cmds` etc.).
+/// A non-root command is a leaf when it has a `run` handler or no children;
+/// the root is never matched as a leaf (SPEC-TREE-2). `cmds` and `flags` are
+/// slices, so a subtree can be declared as its own `const` and reused
+/// (`.cmds = subtree.cmds`). `cli.validate` checks a tree; nothing else
+/// does.
 ///
-/// `run` is type-erased; use `handler()` below to wrap an opaque-pointer
-/// handler.
+/// `run` is type-erased; set it with `cli.handler(fn)`.
 pub const Cmd = struct {
+    /// Canonical name, matched exactly in argv and used in paths, result-union
+    /// tags and generated output.
     name: []const u8,
+    /// Other spellings that match this command. The resolved path and the
+    /// help path hold the canonical `name`. Completion does not offer them.
     aliases: []const []const u8 = &.{},
+    /// Omits the command from help, completion, man pages and the schema
+    /// unless the generator's `include_hidden` is set. It still parses.
     hidden: bool = false,
+    /// Marks the command deprecated. It still parses; generated output shows
+    /// the deprecation, and `cli.run` warns on stderr when this leaf runs.
     deprecated: ?meta_mod.Deprecation = null,
     /// Short one-line description used in subcommand listings (the
     /// COMMANDS table on the parent's help page) AND as the fallback
@@ -39,10 +49,14 @@ pub const Cmd = struct {
     /// Used to carry verb-level documentation (status lifecycles,
     /// allowed kinds, resolution rules) that doesn't fit a one-liner.
     long_desc: []const u8 = "",
+    /// Flags declared on this command, visible here and at every descendant.
     flags: []const flag.Flag = &.{},
+    /// Positionals, filled in declaration order. The root's positionals are
+    /// never parsed (SPEC-NOT-1).
     positionals: []const flag.Positional = &.{},
     /// Command-level flag relationships. Groups reference canonical long flag
-    /// names visible at this command path, including inherited flags.
+    /// names visible at this command path, including inherited flags. The
+    /// parser enforces only the matched leaf's own groups (SPEC-GROUP-5).
     flag_groups: []const flag.FlagGroup = &.{},
     /// Manual-only metadata used by documentation generators. This does not
     /// affect parser behavior or generated ArgsType fields.
@@ -71,6 +85,7 @@ pub const Cmd = struct {
     ///
     /// Implies `allow_extra_positionals = true`.
     rest_field: ?[]const u8 = null,
+    /// Child commands, stored by value.
     cmds: []const Cmd = &.{},
     /// Type-erased pointer to a `fn (*const anyopaque) anyerror!void`.
     /// Use `cli.handler(myFn)` to assign, then recover typed args inside the
@@ -89,25 +104,28 @@ pub const Cmd = struct {
 /// transitively references `root`.
 pub const HandlerFn = *const fn (args_ptr: *const anyopaque) anyerror!void;
 
-/// Wrap a handler function as a type-erased pointer for `Cmd.run`.
+/// Returns `func` as a type-erased pointer for `Cmd.run`.
 ///
-/// Takes `anytype` so we can pre-flight the signature with targeted
-/// `@compileError` messages for wrong arity / wrong return type / a
-/// non-opaque parameter that doesn't trigger the dep loop.
+/// `func` must be a function of type
+/// `fn (args_ptr: *const anyopaque) anyerror!void`. Anything else is a
+/// `@compileError`: not a function, a parameter count other than one, a
+/// parameter type other than `*const anyopaque`, or a return type other than
+/// `anyerror!void` (SPEC-ARGS-6).
 ///
-/// **Important caveat about typed-args drift.** Handlers must not take
-/// `ArgsType(root, ...)` directly. Zig won't reach the checks in this
-/// function for that shape: resolving `handle`'s signature requires `root`,
-/// but evaluating `root.cmds[i].run` requires `&handle`, which requires the
-/// signature. The compiler reports this as `error: dependency loop with
-/// length 3` naming all three links. The fix is the opaque-pointer signature:
+/// **Typed-args handlers cannot compile.** A handler must not take
+/// `ArgsType(root, ...)` directly, and the checks here are never reached for
+/// that shape: resolving the handler's signature requires `root`, while
+/// evaluating `root.cmds[i].run` requires the handler. The compiler reports a
+/// `dependency loop` between the tree and the handler (Zig 0.17.1 says
+/// "dependency loop with length 2"). The fix is the opaque-pointer signature:
 ///
 ///   fn handle(args_ptr: *const anyopaque) anyerror!void {
 ///       const args = cli.castArgs(root, &.{ "verb", "subverb" }, args_ptr);
 ///       // …
 ///   }
 ///
-/// See the negative-case examples at the bottom of cmd.zig.
+/// The `bad_handler_*` fixtures in `integration_tests/compile_fail/` pin the
+/// messages for the other wrong shapes.
 ///
 /// **Why opaque-pointer**: see the doc on `HandlerFn`. With a concrete
 /// signature, `&handle` resolves without touching `root`; the body's
@@ -149,8 +167,9 @@ pub fn handler(comptime func: anytype) *const anyopaque {
     return @ptrCast(&func);
 }
 
-/// Recover the typed args struct from a handler's opaque-pointer arg.
-/// Pass the same `(root, path)` you used in `Cmd.run = cli.handler(...)`.
+/// Returns a copy of the typed args struct behind a handler's opaque-pointer
+/// argument. Pass the canonical path of the command whose `run` holds this
+/// handler.
 ///
 /// **Path-drift hazard.** This `(root, path)` is not cross-checked against the
 /// path the dispatcher used to build the args value — they are wired up
@@ -168,13 +187,11 @@ pub inline fn castArgs(
     return typed.*;
 }
 
-// =========================================================================
-// Comptime tree traversal
-// =========================================================================
+// Comptime tree traversal.
 
-/// Find a command in the tree by its name path. Returns `null` if the path
-/// does not resolve. Both `root` and `path` are comptime-known so the lookup
-/// resolves at compile time.
+/// Returns the command at `path` under `root`, or `null` if the path does not
+/// resolve. `path` holds canonical names; aliases are not accepted. Both
+/// arguments are comptime, so the lookup happens at compile time.
 pub fn findCmd(comptime root: Cmd, comptime path: []const []const u8) ?Cmd {
     comptime {
         var current = root;
@@ -200,9 +217,9 @@ pub const Leaf = struct {
     cmd: Cmd,
 };
 
-/// Comptime: gather every node in the tree (leaves AND parents),
-/// excluding the root itself. Used by help dispatch so `tool group
-/// --help` resolves to the group page, not the root page.
+/// Returns every node in the tree, leaves and groups, with its path, depth
+/// first in declaration order, excluding the root itself. Help resolution
+/// uses it so `tool group --help` finds the group page, not the root page.
 pub fn allNodes(comptime root: Cmd) []const Leaf {
     comptime {
         var out: []const Leaf = &.{};
@@ -229,8 +246,9 @@ fn walkNodes(
     }
 }
 
-/// Comptime: gather every leaf command (any cmd with `run != null` OR no
-/// children). Returns a slice of `{path, cmd}` pairs.
+/// Returns every leaf (a non-root command with `run` set or with no
+/// children) with its path, depth first in declaration order. The slice is
+/// comptime data.
 pub fn allLeaves(comptime root: Cmd) []const Leaf {
     comptime {
         var out: []const Leaf = &.{};
@@ -261,18 +279,18 @@ fn walkLeaves(
     }
 }
 
-// =========================================================================
-// Args struct generation
-// =========================================================================
+// Args struct generation.
 
-/// Generate the typed argument struct for a command at `path` under `root`,
-/// including inherited flags from every ancestor command.
+/// Returns the typed argument struct for the command at `path` under `root`
+/// (SPEC-ARGS-1 to SPEC-ARGS-4).
 ///
-/// The struct has one field per flag (typed per `Kind`) and one field per
-/// positional. Flag fields use `flagFieldName`; positional fields use
-/// `positionalFieldName`. Optional flags without defaults are wrapped in
-/// `?T`; flags with defaults or `required = true` use `T` directly with
-/// the default populated by the parser.
+/// Fields, in order: one per inherited flag (root first), one per own flag,
+/// one per positional, then the `rest_field` if set. Flag fields use
+/// `flagFieldName`; positional fields use `positionalFieldName`. A list flag
+/// is `[]const []const u8` (default empty), a count flag `u32` (default 0).
+/// A flag or positional with a default or `required = true` uses `T`
+/// directly; any other is `?T`, default `null`. A path that does not resolve
+/// is a `@compileError` ("ArgsType: no command at path").
 pub fn ArgsType(comptime root: Cmd, comptime path: []const []const u8) type {
     @setEvalBranchQuota(20_000_000);
     const target = comptime findCmd(root, path) orelse @compileError(
@@ -397,9 +415,9 @@ fn fillPositionalField(
     attrs_out.* = .{ .default_value_ptr = default_value };
 }
 
-/// Collect inherited flag specs from every ancestor of the command at `path`.
-/// Root flags come first; immediate parent last. Excludes the target's own
-/// flags.
+/// Returns the flags of every ancestor of the command at `path`, root first
+/// and immediate parent last, excluding the command's own flags. An empty
+/// `path` returns an empty slice.
 pub fn collectInheritedFlags(comptime root: Cmd, comptime path: []const []const u8) []const flag.Flag {
     comptime {
         if (path.len == 0) return &.{};
@@ -419,7 +437,7 @@ pub fn collectInheritedFlags(comptime root: Cmd, comptime path: []const []const 
     }
 }
 
-// ---- tests ----
+// Tests.
 
 const test_root = Cmd{
     .name = "tool",
@@ -512,21 +530,15 @@ test "Cmd flag_groups defaults empty and can reference visible flags" {
     try std.testing.expectEqualStrings("--global", grouped.cmds[0].flag_groups[0].flags[0]);
 }
 
-// =========================================================================
 // Handler-shape guard tests.
 //
-// `cli.handler` enforces the opaque-pointer signature so authors don't
-// drift back to typed-args handlers — that drift would trigger the
-// `root → handler → ArgsType(root) → root` dependency loop and produce
-// a cryptic error from the compiler. The compile-time checks in
-// `handler` turn that into a targeted message.
-//
-// These tests cover the positive case (the canonical shape compiles
-// and wraps cleanly). The negative cases — typed args, wrong arity,
-// wrong return — live in comments below: there is no `@compileFail`
-// builtin, but invoking them by hand is the standard way to verify the
-// error messages stay actionable.
-// =========================================================================
+// `cli.handler` enforces the opaque-pointer signature and turns a wrong
+// shape into a targeted message. These tests cover the positive case. The
+// negative cases (wrong arity, parameter type and return type) are the
+// compile-fail fixtures `integration_tests/compile_fail/bad_handler_*.zig`,
+// which `scripts/compile_fail.sh` runs as part of `zig build test`. A
+// typed-args handler never reaches `handler`'s checks: the compiler reports a
+// dependency loop between the tree and the handler first (see `handler`).
 
 fn goodHandler(args_ptr: *const anyopaque) anyerror!void {
     _ = args_ptr;
@@ -553,35 +565,3 @@ test "handler: castArgs recovers the typed args struct" {
     try std.testing.expectEqual(true, recovered.verbose);
     try std.testing.expect(recovered.scope == null);
 }
-
-// NEGATIVE CASES (drift detection) — kept here for human verification.
-// There's no `@compileFail` builtin in Zig, so flip an `if (false)` to
-// `if (true)` locally to confirm each error message stays clear.
-//
-//   if (false) {
-//       // Wrong arity → our @compileError:
-//       const badArity = struct {
-//           fn f(a: *const anyopaque, b: u8) anyerror!void { _ = a; _ = b; }
-//       }.f;
-//       _ = handler(badArity);
-//       // → "handler: handler must take exactly one parameter …"
-//
-//       // Wrong return → our @compileError:
-//       const badReturn = struct {
-//           fn f(args_ptr: *const anyopaque) void { _ = args_ptr; }
-//       }.f;
-//       _ = handler(badReturn);
-//       // → "handler: handler must return `anyerror!void`, got `void`."
-//
-//       // Wrong param type (no root ref) → our @compileError:
-//       const badParam = struct {
-//           fn f(n: u32) anyerror!void { _ = n; }
-//       }.f;
-//       _ = handler(badParam);
-//       // → "handler: handler parameter must be `*const anyopaque`, got `u32`. …"
-//   }
-//
-// The fourth drift mode — typed args via `ArgsType(root, …)` — does NOT
-// reach our @compileError. Zig emits `error: dependency loop with length 3`
-// naming the (root → verb.run → handler.signature → root) cycle. See the
-// handler() doc comment for the canonical fix.

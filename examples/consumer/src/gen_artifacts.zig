@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
-//
-// A build-time generator: writes todo's man pages, completion scripts and
-// schema under the directory named by its one argument. build.zig runs it
-// and installs the result next to the binary.
+
+//! A build-time generator: writes todo's man pages, completion scripts and
+//! schema under the directory named by its one argument. build.zig runs it
+//! and installs the result next to the binary.
 const std = @import("std");
 const cli = @import("cli");
 const commands = @import("commands.zig");

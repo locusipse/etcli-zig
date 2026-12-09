@@ -1,18 +1,18 @@
 // SPDX-License-Identifier: MIT
-//
-// Example for docs/guides/organizing-a-cli.md: a CLI split across files.
-// main.zig holds the configuration, assembles the command tree from the
-// handler files and runs it. Each file under handlers/ declares one verb.
-//
-//   zig build organized -- items list
-//   zig build organized -- items add washers 50 --tag hardware
+
+//! Example for docs/guides/organizing-a-cli.md: a CLI split across files.
+//! main.zig holds the configuration, assembles the command tree from the
+//! handler files and runs it. Each file under handlers/ declares one verb.
+//!
+//!   zig build organized -- items list
+//!   zig build organized -- items add washers 50 --tag hardware
 const std = @import("std");
 const cli = @import("cli");
 const handlers = @import("handlers.zig");
 const Context = @import("context.zig").Context;
 const Inventory = @import("inventory.zig").Inventory;
 
-// ---- configuration ----
+// Configuration.
 
 const version = "0.1.0";
 
@@ -24,7 +24,7 @@ pub fn context() *Context {
     return &ctx;
 }
 
-// ---- the command tree ----
+// The command tree.
 
 pub const root = cli.Cmd{
     .name = "stock",
@@ -82,7 +82,7 @@ fn verb(comptime prefix: []const []const u8, comptime file: type) cli.Cmd {
     return out;
 }
 
-// ---- running it ----
+// Running it.
 
 fn onHandlerError(err: anyerror, stderr: *std.Io.Writer) anyerror!?u8 {
     switch (err) {
@@ -116,7 +116,7 @@ pub fn main(init: std.process.Init) !void {
     std.process.exit(code);
 }
 
-// ---- tests ----
+// Tests.
 
 test "a handler runs on a real parse result and a test context" {
     var inventory = Inventory.seeded();

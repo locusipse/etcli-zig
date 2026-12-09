@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
-//
-// Not an example to read: a check that `zig build test` runs from the
-// repository root. Every ```zig block in docs/quickstart.md and
-// docs/guides/*.md must be followed by a line naming the example file it was
-// copied from (`examples/...`), and must appear in that file verbatim. A doc
-// snippet that drifts from its example fails the build.
+
+//! Not an example to read: a check that `zig build test` runs from the
+//! repository root. Every ```zig block in docs/quickstart.md and
+//! docs/guides/*.md must be followed by a line naming the example file it was
+//! copied from (`examples/...`), and must appear in that file verbatim. A doc
+//! snippet that drifts from its example fails the build.
 const std = @import("std");
 
 pub fn main(init: std.process.Init) !void {

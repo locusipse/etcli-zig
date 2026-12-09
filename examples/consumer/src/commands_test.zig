@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: MIT
+
+//! Tests of the todo command tree: parsing with `cli.parse`, help against a
+//! snapshot, and exit codes through `commands.run`, all without a process.
 const std = @import("std");
 const cli = @import("cli");
 const commands = @import("commands.zig");

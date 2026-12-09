@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
-//
-// Must not compile: `list` has no desc, which policy.check rejects.
-// build.zig compiles this file and expects the error below.
+
+//! Must not compile: `list` has no desc, which policy.check rejects.
+//! build.zig compiles this file and expects the error below.
 const cli = @import("cli");
 const policy = @import("policy");
 

@@ -1,23 +1,25 @@
 //! Comptime help-text generator.
 //!
 //! `helpText(root, path)` returns a `[]const u8` string describing the
-//! command at `path`: its `desc`, sub-commands (one line each), flags
-//! (one line each with kind + default), and positionals. The entire
-//! string is built at comptime so it lives in `.rodata` with zero
-//! runtime cost beyond the `std.debug.print` (or writer call) at the
-//! `--help` site.
+//! command at `path`: its lead-in, sub-commands (one line each), flags
+//! (one line each with kind + default), flag groups, environment fallbacks
+//! and positionals (SPEC-HELP-*). The entire string is built at comptime so
+//! it lives in `.rodata`; printing it is a single writer call.
 //!
 //! `--help` handling itself is in the parser: when the parser sees
-//! `--help` (or `-h`) at any depth, it returns a `Help` sentinel value
-//! the caller renders via this function.
+//! `--help` (or `-h`) in the tail before `--`, it returns `.help` with the
+//! resolved path, and the caller renders that path's page with this module.
 
 const std = @import("std");
 const cmd_mod = @import("cmd.zig");
 const flag_mod = @import("flag.zig");
 const duration_mod = @import("duration.zig");
 
+/// Rendering options for a help page (SPEC-HELP-1).
 pub const Options = struct {
+    /// Show hidden commands and flags too.
     include_hidden: bool = false,
+    /// Show deprecated commands and flags, with their deprecation note.
     include_deprecated: bool = true,
     /// Optional target width. Widths <= 48 switch tables to a compact
     /// two-line form that keeps descriptions out of narrow columns.
@@ -46,10 +48,16 @@ fn accentName(comptime options: Options, comptime s: []const u8) []const u8 {
     return if (options.color) ansi_accent ++ s ++ ansi_reset else s;
 }
 
+/// Returns the plain help page for the command at `path` with default
+/// `Options`. Same as `helpTextWithOptions(root, path, .{})`.
 pub fn helpText(comptime root: cmd_mod.Cmd, comptime path: []const []const u8) []const u8 {
     return helpTextWithOptions(root, path, .{});
 }
 
+/// Returns the help page for the command at `path` under `root`, rendered
+/// with `options`. `path` holds canonical names (empty for the root). The
+/// slice is comptime data and lives for the whole program. A path that does
+/// not resolve is a `@compileError` ("helpText: no command at path").
 pub fn helpTextWithOptions(
     comptime root: cmd_mod.Cmd,
     comptime path: []const []const u8,
@@ -62,6 +70,8 @@ pub fn helpTextWithOptions(
     return comptime renderCmd(root, target, path, options);
 }
 
+/// Writes the help page `helpTextWithOptions(root, path, options)` returns to
+/// `writer`. Does not flush. Errors are the writer's.
 pub fn writeText(
     comptime root: cmd_mod.Cmd,
     comptime path: []const []const u8,
@@ -371,7 +381,7 @@ fn padTo(comptime s: []const u8, comptime width: usize) []const u8 {
     }
 }
 
-// ---- tests ----
+// Tests.
 
 const test_root = cmd_mod.Cmd{
     .name = "tool",

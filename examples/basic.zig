@@ -1,4 +1,8 @@
 // SPDX-License-Identifier: MIT
+
+//! The smallest complete program: one `run` command with flags, a positional
+//! and `doc` metadata, run through `cli.run` with version, about and colour
+//! settings.
 const std = @import("std");
 const cli = @import("cli");
 

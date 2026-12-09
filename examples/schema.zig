@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
-//
-// Example for docs/guides/schema-and-packaging.md: print the JSON command
-// schema, and stage every generated artifact (man pages, completion
-// scripts, schema) into a directory laid out like an install prefix.
-//
-//   zig build schema -- schema
-//   zig build schema -- package zig-out/stage
+
+//! Example for docs/guides/schema-and-packaging.md: print the JSON command
+//! schema, and stage every generated artifact (man pages, completion
+//! scripts, schema) into a directory laid out like an install prefix.
+//!
+//!   zig build schema -- schema
+//!   zig build schema -- package zig-out/stage
 const std = @import("std");
 const cli = @import("cli");
 

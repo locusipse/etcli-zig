@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
-//
-// The domain code of the organized example: a tiny in-memory inventory. It
-// knows nothing about command lines; the handlers translate between the two.
+
+//! The domain code of the organized example: a tiny in-memory inventory. It
+//! knows nothing about command lines; the handlers translate between the two.
 const std = @import("std");
 
 pub const Item = struct {

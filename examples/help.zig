@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
-//
-// Example for docs/guides/help-and-documentation.md: descriptions, long
-// descriptions, `doc` metadata and man pages, all generated from one tree.
-//
-//   zig build help -- --help
-//   zig build help -- snapshot --help
-//   zig build help -- docs man snapshot
+
+//! Example for docs/guides/help-and-documentation.md: descriptions, long
+//! descriptions, `doc` metadata and man pages, all generated from one tree.
+//!
+//!   zig build help -- --help
+//!   zig build help -- snapshot --help
+//!   zig build help -- docs man snapshot
 const std = @import("std");
 const cli = @import("cli");
 

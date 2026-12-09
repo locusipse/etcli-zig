@@ -24,9 +24,14 @@ const std = @import("std");
 const cmd_mod = @import("cmd.zig");
 const flag_mod = @import("flag.zig");
 
+/// A shell the generator can target. Re-exported as `cli.Shell`.
 pub const Shell = enum { bash, zsh, fish };
+
+/// Which commands and flags a generated script offers.
 pub const Options = struct {
+    /// Offer hidden commands and flags too.
     include_hidden: bool = false,
+    /// Offer deprecated commands and flags.
     include_deprecated: bool = true,
 };
 
@@ -36,6 +41,11 @@ pub fn script(comptime root: cmd_mod.Cmd, comptime shell: Shell) []const u8 {
     return scriptWithOptions(root, shell, .{});
 }
 
+/// Returns the completion script for `root` targeted at `shell`, filtered by
+/// `options`. The slice is comptime data and lives for the whole program
+/// (SPEC-COMP-*). A flag whose completion is `.dynamic` makes the script run
+/// `<program> __complete <--long> <prefix>`, which the program must route to
+/// `complete` (`cli.run` does).
 pub fn scriptWithOptions(comptime root: cmd_mod.Cmd, comptime shell: Shell, comptime options: Options) []const u8 {
     @setEvalBranchQuota(20_000_000);
     return comptime switch (shell) {
@@ -45,14 +55,17 @@ pub fn scriptWithOptions(comptime root: cmd_mod.Cmd, comptime shell: Shell, comp
     };
 }
 
-// =========================================================================
-// Runtime dynamic completion
-// =========================================================================
+// Runtime dynamic completion.
 
-/// Runtime completion entrypoint, reached via the `__complete` builtin that
-/// generated scripts invoke for dynamic flags. `words` are the tokens after
-/// `__complete`: `[flag_long, prefix?]`. Finds the matching dynamic flag,
-/// invokes its callback with the prefix, and prints candidates one per line.
+/// Writes the dynamic-completion candidates for one flag to `writer`, one per
+/// line, then flushes. Generated scripts reach it through the `__complete`
+/// builtin; `cli.run` routes it, `dispatch` callers must route it themselves.
+///
+/// `words` are the tokens after `__complete`: `[<--long>, <prefix>?]`. It
+/// calls the callback of the first flag anywhere in the tree whose canonical
+/// long name equals `words[0]` and whose completion is `.dynamic`, with the
+/// prefix (empty when absent). With no words or no such flag it writes
+/// nothing and does not flush. Errors are the writer's.
 pub fn complete(
     comptime root: cmd_mod.Cmd,
     words: []const []const u8,
@@ -82,9 +95,7 @@ fn allTreeFlags(comptime root: cmd_mod.Cmd) []const flag_mod.Flag {
     }
 }
 
-// =========================================================================
-// Bash
-// =========================================================================
+// Bash.
 
 fn bashScript(comptime root: cmd_mod.Cmd, comptime options: Options) []const u8 {
     comptime {
@@ -167,9 +178,7 @@ fn bashScript(comptime root: cmd_mod.Cmd, comptime options: Options) []const u8 
     }
 }
 
-// =========================================================================
-// Zsh
-// =========================================================================
+// Zsh.
 
 fn zshScript(comptime root: cmd_mod.Cmd, comptime options: Options) []const u8 {
     comptime {
@@ -248,9 +257,7 @@ fn zshScript(comptime root: cmd_mod.Cmd, comptime options: Options) []const u8 {
     }
 }
 
-// =========================================================================
-// Fish
-// =========================================================================
+// Fish.
 
 fn fishScript(comptime root: cmd_mod.Cmd, comptime options: Options) []const u8 {
     comptime {
@@ -324,9 +331,7 @@ fn fishScript(comptime root: cmd_mod.Cmd, comptime options: Options) []const u8 
     }
 }
 
-// =========================================================================
-// Small comptime helpers
-// =========================================================================
+// Small comptime helpers.
 
 fn joinPath(comptime path: []const []const u8) []const u8 {
     comptime {
@@ -899,9 +904,7 @@ fn fishSingleQuote(comptime s: []const u8) []const u8 {
     }
 }
 
-// =========================================================================
-// Tests
-// =========================================================================
+// Tests.
 
 const test_root = cmd_mod.Cmd{
     .name = "tool",

@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
-//
-// Example for docs/guides/completions.md: completion hints on flags and
-// positionals, a `completion <shell>` command that prints the generated
-// script, and a dynamic completion answered at run time.
-//
-//   zig build completions -- completion bash > ship.bash
-//   zig build completions -- __complete --host st
+
+//! Example for docs/guides/completions.md: completion hints on flags and
+//! positionals, a `completion <shell>` command that prints the generated
+//! script, and a dynamic completion answered at run time.
+//!
+//!   zig build completions -- completion bash > ship.bash
+//!   zig build completions -- __complete --host st
 const std = @import("std");
 const cli = @import("cli");
 

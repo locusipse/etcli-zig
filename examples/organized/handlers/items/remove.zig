@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: MIT
+
+//! The `items remove` verb: its command declaration and its handler.
 const cli = @import("cli");
 const Context = @import("../../context.zig").Context;
 

@@ -7,12 +7,30 @@ Zig `std`.
 
 Requires Zig `0.17.x`; the repository pins the exact version in `.zig-version`.
 
+## Documentation
+
+- [Quickstart](docs/quickstart.md): build a first CLI step by step.
+- [Guides](docs/guides/README.md): commands, flags, help, completion, errors,
+  packaging, testing and organizing a larger CLI.
+- [Specification](docs/spec.md): what every part of the library does, with
+  `SPEC-` IDs.
+- [Architecture](docs/architecture.md): how it is built and why.
+- [Decision records](docs/adr/README.md).
+
 ## Install
 
 Fetch the package into your project's `build.zig.zon` (pin to a released tag):
 
 ```sh
 zig fetch --save "git+https://github.com/locusipse/etcli-zig#v0.3.0"
+```
+
+v0.3.0 is the upcoming release, the first that builds with Zig 0.17, and is
+not tagged yet; v0.2.0 and earlier need Zig 0.16. Until v0.3.0 is tagged,
+fetch the default branch, and switch to the tag once it is published:
+
+```sh
+zig fetch --save "git+https://github.com/locusipse/etcli-zig"
 ```
 
 That records the dependency under the name `etcli`. Then import it under
@@ -60,7 +78,9 @@ const root = cli.Cmd{
     },
 };
 
-comptime cli.validate(root);
+comptime {
+    cli.validate(root);
+}
 
 fn handleHello(args_ptr: *const anyopaque) anyerror!void {
     const args = cli.castArgs(root, &.{ "hello" }, args_ptr);
@@ -128,8 +148,8 @@ argument names remain stable during migrations:
 Hidden commands and flags remain parseable but are omitted from help,
 completion, man pages, and schema output unless the generator option includes
 hidden items. Deprecated items remain parseable and render deprecation metadata
-in generated docs/schema; `cli.run` also warns when a deprecated command is
-invoked. Flag-level deprecation warnings remain a later runner policy.
+in generated docs/schema; `cli.run` also warns on stderr when a deprecated
+command is invoked or a deprecated flag is used.
 
 ## Flag Values
 
@@ -158,8 +178,10 @@ flag is boolean; ambiguous forms fail as unknown flags. Scalar flags still rejec
 duplicates.
 
 Flags and positionals can attach a custom `validator` that receives the raw
-argument string after kind routing; return `null` to accept it, or a message to
-reject it as `InvalidValue`. List-valued flags are supported for `.string`,
+argument string before the kind conversion (so `--port abc` reaches the
+validator before the `.int` check); return `null` to accept it, or a message to
+reject it as `InvalidValue`. Bool and count flags take no value text, so their
+validators are never called. List-valued flags are supported for `.string`,
 `.path`, and `.choice` values by setting `.list = true`; they may repeat and
 generate `[]const []const u8` fields with an empty default. Optional
 positionals can declare defaults, which fill the generated field when the slot
@@ -218,13 +240,16 @@ The initial group modes are `.mutually_exclusive`, `.required_one`, and
 same command, empty or duplicate member lists, unknown or non-canonical member
 references, partial hidden/deprecated visibility groups, and exclusive groups
 that cannot be satisfied because multiple members are individually required.
-The parser enforces group modes on the matched command path, and generated help,
-man pages, and schema JSON render the group metadata for visible command pages.
+The parser enforces the groups declared on the matched leaf command; groups
+declared on the root or on a group command are validated and rendered but not
+enforced. Generated help, man pages, and schema JSON render the group metadata
+for visible command pages.
 
 Beyond `.bool`, `.string`, and `.int`, flags and positionals support `.float`
 (`f64`), `.duration` (human strings like `10m`/`500ms`/`1h` parsed to
-nanoseconds), and `.path` (a string that auto-completes files). Flags also
-support `.choice` (see below).
+nanoseconds), and `.path` (a string; `.path` flags complete file names, while
+`.path` positionals complete nothing). Flags also support `.choice` (see
+below).
 
 ## Choice Flags
 
@@ -250,17 +275,26 @@ runner, however, applies `Flag.env` as a fallback when you pass an `env_lookup`
 function:
 
 ```zig
+// Set in main from `init.environ_map` (a `std.process.Init` field).
+var environ: *const std.process.Environ.Map = undefined;
+
+fn lookupEnv(name: []const u8) ?[]const u8 {
+    return environ.get(name);
+}
+
+// In main:
+environ = init.environ_map;
 const code = try cli.run(root, .{
     .argv = argv,
     .stdout = stdout,
     .stderr = stderr,
-    .env_lookup = struct {
-        fn lookup(name: []const u8) ?[]const u8 {
-            return std.posix.getenv(name);
-        }
-    }.lookup,
+    .env_lookup = lookupEnv,
 });
 ```
+
+[`examples/flags.zig`](examples/flags.zig) is a complete program that does
+this. Returned values must outlive the run; slices into the environment map
+do.
 
 For each visible flag on the resolved command path with `.env` set and absent
 from argv, the runner fills the value from the environment before parsing, so
@@ -286,7 +320,9 @@ Flags and positionals can also declare static value completions:
 
 Static value choices are embedded directly into generated bash, zsh, and fish
 scripts. File and directory completions use each shell's native file completion
-behavior where possible.
+behavior where possible. On flags every completion kind works; on positionals
+only static `valueChoices` are used, and `.files`, `.directories` and dynamic
+completions complete nothing.
 
 Value completion covers separated values, long equals forms such as
 `--mode=j`, and short value forms such as `-m j` or `-mj`. Flag values consumed
@@ -343,18 +379,30 @@ artifact to project-owned staging code:
 ```zig
 const gen_docs = b.addExecutable(.{
     .name = "gen-docs",
-    .root_source_file = b.path("tools/gen_docs.zig"),
-    .target = target,
-    .optimize = optimize,
+    .root_module = b.createModule(.{
+        .root_source_file = b.path("tools/gen_docs.zig"),
+        .target = b.graph.host,
+        .imports = &.{
+            .{ .name = "cli", .module = etcli_dep.module("cli") },
+        },
+    }),
 });
-gen_docs.root_module.addImport("cli", etcli_dep.module("cli"));
 
 const run_gen_docs = b.addRunArtifact(gen_docs);
-run_gen_docs.addArg("zig-out/package-root");
+const staged = run_gen_docs.addOutputDirectoryArg("package-root");
+const install_staged = b.addInstallDirectory(.{
+    .source_dir = staged,
+    .install_dir = .prefix,
+    .install_subdir = "",
+});
 
 const docs_step = b.step("dist-docs", "Stage package artifacts");
-docs_step.dependOn(&run_gen_docs.step);
+docs_step.dependOn(&install_staged.step);
 ```
+
+[`examples/consumer/build.zig`](examples/consumer/build.zig) and its
+[`src/gen_artifacts.zig`](examples/consumer/src/gen_artifacts.zig) are a
+complete project that does this.
 
 The generator executable can then stage deterministic man pages, shell
 completions, and schema artifacts. The artifact values are plain data plus
@@ -363,30 +411,14 @@ write files, gzip man pages, or translate the hint for a package manager:
 
 ```zig
 const man_pages = comptime cli.artifacts.allManPages(root, .{});
-for (man_pages) |artifact| {
-    try stageArtifact(allocator, staging_dir, artifact);
+inline for (man_pages) |artifact| {
+    try stageArtifact(io, staging_dir, artifact);
 }
 
-try stageArtifact(
-    allocator,
-    staging_dir,
-    comptime cli.artifacts.completionScript(root, .bash),
-);
-try stageArtifact(
-    allocator,
-    staging_dir,
-    comptime cli.artifacts.completionScript(root, .zsh),
-);
-try stageArtifact(
-    allocator,
-    staging_dir,
-    comptime cli.artifacts.completionScript(root, .fish),
-);
-try stageArtifact(
-    allocator,
-    staging_dir,
-    comptime cli.artifacts.schemaJson(root, .{}),
-);
+try stageArtifact(io, staging_dir, comptime cli.artifacts.completionScript(root, .bash));
+try stageArtifact(io, staging_dir, comptime cli.artifacts.completionScript(root, .zsh));
+try stageArtifact(io, staging_dir, comptime cli.artifacts.completionScript(root, .fish));
+try stageArtifact(io, staging_dir, comptime cli.artifacts.schemaJson(root, .{}));
 ```
 
 One possible staging helper can consume all public artifact fields while keeping
@@ -394,8 +426,8 @@ install policy outside `etcli`:
 
 ```zig
 fn stageArtifact(
-    allocator: std.mem.Allocator,
-    staging_dir: std.fs.Dir,
+    io: std.Io,
+    staging_dir: std.Io.Dir,
     artifact: cli.artifacts.Artifact,
 ) !void {
     const destination = artifact.destination_hint;
@@ -414,14 +446,9 @@ fn stageArtifact(
         .name = artifact.name,
     });
 
-    try staging_dir.makePath(destination);
-    const sub_path = try std.fs.path.join(
-        allocator,
-        &.{ destination, artifact.name },
-    );
-    defer allocator.free(sub_path);
-
-    try staging_dir.writeFile(.{ .sub_path = sub_path, .data = artifact.data });
+    var dir = try staging_dir.createDirPathOpen(io, destination, .{});
+    defer dir.close(io);
+    try dir.writeFile(io, .{ .sub_path = artifact.name, .data = artifact.data });
 }
 ```
 
@@ -466,7 +493,7 @@ They only affect generated documentation and machine-readable catalogs.
 
 ## Validation
 
-Call `comptime cli.validate(root);` near each command tree declaration. The
+Call `comptime { cli.validate(root); }` near each command tree declaration. The
 validator rejects duplicate subcommands, duplicate inherited flags, invalid
 command/flag/positional syntax, generated args field-name collisions,
 mismatched default kinds, invalid flag-group declarations, empty manual metadata
