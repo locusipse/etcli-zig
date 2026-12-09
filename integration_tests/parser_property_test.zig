@@ -1,3 +1,5 @@
+//! Property tests for the parser: equivalent flag spellings give equal args, and `parse` is total over seeded random token sequences.
+
 const std = @import("std");
 const cli = @import("cli");
 

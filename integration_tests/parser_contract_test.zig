@@ -1,3 +1,5 @@
+//! Contract tests for the parser: error outcomes for duplicate, missing and invalid values, unknown subcommands, `--flag=value` syntax and count flags; edge cases are in `parser_edge_test.zig`.
+
 const std = @import("std");
 const cli = @import("cli");
 

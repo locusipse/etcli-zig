@@ -1,3 +1,5 @@
+//! Contract tests for `Flag.env` declarations: the parser ignores them, and generated surfaces describe them as a `cli.run` fallback; the fallback itself is tested in `app_runner_contract_test.zig`.
+
 const std = @import("std");
 const cli = @import("cli");
 

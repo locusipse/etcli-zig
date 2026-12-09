@@ -1,3 +1,5 @@
+//! Contract tests for flag groups in the parser: one-of, mutually exclusive and required groups, inherited members, defaults and spelling variants.
+
 const std = @import("std");
 const cli = @import("cli");
 

@@ -1,3 +1,5 @@
+//! Contract tests for aliases and visibility: aliases parse to canonical results, hidden items stay parseable, and generated surfaces honor hidden and deprecated metadata.
+
 const std = @import("std");
 const cli = @import("cli");
 

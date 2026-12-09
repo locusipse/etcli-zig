@@ -1,3 +1,5 @@
+//! Contract tests for value completions: static, path and dynamic candidates for bash, zsh and fish, and the completion metadata in the schema.
+
 const std = @import("std");
 const cli = @import("cli");
 

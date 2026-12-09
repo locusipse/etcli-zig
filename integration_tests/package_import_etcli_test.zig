@@ -1,3 +1,5 @@
+//! Package-import test: a consumer can import the module under the name `etcli` and parse a command tree; the `cli` name is tested in `package_import_test.zig`.
+
 const std = @import("std");
 const etcli = @import("etcli");
 
