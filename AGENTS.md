@@ -56,6 +56,11 @@ Register every new top-level directory or document in this table.
   field names, parser semantics, schema shape, artifact naming or validation
   rules says so in the CHANGELOG and follows
   [docs/release.md](docs/release.md) for the version bump.
+- **CI runs by hand only.** `.github/workflows/ci.yml` has no push, pull
+  request or tag trigger, and none may be added
+  ([ci:manual-only](https://github.com/locusipse/project-standards/blob/main/general/ci.md)).
+  Run the verify commands below locally; start the workflow by hand only
+  when a check on Linux is needed.
 - **Consumers pin a tag.** Releases are tags (`vX.Y.Z`); tagging needs the
   owner's go-ahead.
 

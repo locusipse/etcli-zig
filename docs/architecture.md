@@ -787,9 +787,9 @@ The snapshot files are also checked by the tools that will read them:
 
 ### CI
 
-[.github/workflows/ci.yml](../.github/workflows/ci.yml) runs on pushes to
-`master`, on `v*` tags and on pull requests to `master`, and cancels a
-superseded run on the same ref. One job, matrix `ubuntu-latest` and
+[.github/workflows/ci.yml](../.github/workflows/ci.yml) runs only when
+started by hand (`workflow_dispatch`), never on a push, pull request or tag,
+and cancels a superseded run on the same ref. One job, matrix `ubuntu-latest` and
 `macos-latest`, `fail-fast: false`:
 
 1. Check out.
