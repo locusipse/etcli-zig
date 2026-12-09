@@ -5,14 +5,14 @@ It gives tools typed command trees, generated help, shell completion scripts,
 man pages, and machine-readable command schemas, with no dependencies beyond
 Zig `std`.
 
-Requires Zig `0.16.x`.
+Requires Zig `0.17.x`; the repository pins the exact version in `.zig-version`.
 
 ## Install
 
 Fetch the package into your project's `build.zig.zon` (pin to a released tag):
 
 ```sh
-zig fetch --save "git+https://github.com/rdrsss/etcli#v0.2.0"
+zig fetch --save "git+https://github.com/locusipse/etcli-zig#v0.3.0"
 ```
 
 That records the dependency under the name `etcli`. Then import it under

@@ -121,14 +121,14 @@ pub fn handler(comptime func: anytype) *const anyopaque {
     );
     const fn_info = info.@"fn";
 
-    if (fn_info.params.len != 1) @compileError(
+    if (fn_info.param_types.len != 1) @compileError(
         "handler: handler must take exactly one parameter " ++
-            "(`*const anyopaque`). Got " ++ std.fmt.comptimePrint("{d}", .{fn_info.params.len}) ++
+            "(`*const anyopaque`). Got " ++ std.fmt.comptimePrint("{d}", .{fn_info.param_types.len}) ++
             " parameters. Recover the typed args via `cli.castArgs(root, path, args_ptr)` " ++
             "inside the body.",
     );
 
-    const param_type = fn_info.params[0].type orelse @compileError(
+    const param_type = fn_info.param_types[0] orelse @compileError(
         "handler: handler parameter must have a concrete type (`*const anyopaque`).",
     );
     if (param_type != *const anyopaque) @compileError(
@@ -288,7 +288,7 @@ pub fn ArgsType(comptime root: Cmd, comptime path: []const []const u8) type {
 
     comptime var names: [N][]const u8 = undefined;
     comptime var types: [N]type = undefined;
-    comptime var attrs: [N]std.builtin.Type.StructField.Attributes = undefined;
+    comptime var attrs: [N]std.builtin.Type.Struct.FieldAttributes = undefined;
 
     comptime var idx: usize = 0;
     // Inherited flag fields first (root → leaf order).
@@ -323,7 +323,7 @@ fn fillFlagField(
     comptime f: flag.Flag,
     name_out: *[]const u8,
     type_out: *type,
-    attrs_out: *std.builtin.Type.StructField.Attributes,
+    attrs_out: *std.builtin.Type.Struct.FieldAttributes,
 ) void {
     if (f.list) {
         // Repeatable flag: field is a slice of values, default empty.
@@ -370,7 +370,7 @@ fn fillPositionalField(
     comptime p: flag.Positional,
     name_out: *[]const u8,
     type_out: *type,
-    attrs_out: *std.builtin.Type.StructField.Attributes,
+    attrs_out: *std.builtin.Type.Struct.FieldAttributes,
 ) void {
     const T = flag.ValueType(p.kind);
     const FieldT = if (p.required or p.default != null) T else ?T;
@@ -468,21 +468,21 @@ test "ArgsType has flag, positional, and inherited fields" {
     const A = ArgsType(test_root, &.{ "task", "add" });
     const info = @typeInfo(A).@"struct";
     // verbose (inherited) + title + priority + scope = 4 fields
-    try std.testing.expectEqual(@as(usize, 4), info.fields.len);
+    try std.testing.expectEqual(@as(usize, 4), info.field_names.len);
     // Field names present (order: inherited, owned, positionals)
-    try std.testing.expectEqualStrings("verbose", info.fields[0].name);
-    try std.testing.expectEqualStrings("title", info.fields[1].name);
-    try std.testing.expectEqualStrings("priority", info.fields[2].name);
-    try std.testing.expectEqualStrings("scope", info.fields[3].name);
+    try std.testing.expectEqualStrings("verbose", info.field_names[0]);
+    try std.testing.expectEqualStrings("title", info.field_names[1]);
+    try std.testing.expectEqualStrings("priority", info.field_names[2]);
+    try std.testing.expectEqualStrings("scope", info.field_names[3]);
 }
 
 test "ArgsType field types reflect Kind" {
     const A = ArgsType(test_root, &.{ "task", "add" });
     const info = @typeInfo(A).@"struct";
-    try std.testing.expectEqual(bool, info.fields[0].type); // verbose
-    try std.testing.expectEqual([]const u8, info.fields[1].type); // title (required → no Optional)
-    try std.testing.expectEqual(i64, info.fields[2].type); // priority (has default)
-    try std.testing.expectEqual(?[]const u8, info.fields[3].type); // scope (not required)
+    try std.testing.expectEqual(bool, info.field_types[0]); // verbose
+    try std.testing.expectEqual([]const u8, info.field_types[1]); // title (required → no Optional)
+    try std.testing.expectEqual(i64, info.field_types[2]); // priority (has default)
+    try std.testing.expectEqual(?[]const u8, info.field_types[3]); // scope (not required)
 }
 
 test "Cmd flag_groups defaults empty and can reference visible flags" {

@@ -10,7 +10,7 @@ the `master` branch.
 Please report security-sensitive issues privately rather than opening a public
 issue:
 
-- Preferred: open a [GitHub security advisory](https://github.com/rdrsss/etcli/security/advisories/new)
+- Preferred: open a [GitHub security advisory](https://github.com/locusipse/etcli-zig/security/advisories/new)
   for this repository.
 - Alternatively, email **manuel.rdrs@gmail.com** with details and, if possible,
   a minimal reproduction.

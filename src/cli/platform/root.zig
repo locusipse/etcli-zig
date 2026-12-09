@@ -1,6 +1,6 @@
 //! OS-isolated platform layer for the cli library.
 //!
-//! Currently only houses argv acquisition. Zig 0.16 exposes process
+//! Currently only houses argv acquisition. Zig exposes process
 //! arguments through `std.process.Init.Minimal.args`; this wrapper turns
 //! that source into a parser-friendly, allocator-owned `[]const []const u8`
 //! on every platform.

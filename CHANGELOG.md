@@ -6,6 +6,17 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- Requires Zig 0.17.x (`minimum_zig_version` is 0.17.1). Zig 0.17 removed the
+  `**` array-repeat operator and reshaped `std.builtin.Type`: field and
+  parameter metadata moved to parallel arrays (`field_names`, `field_types`,
+  `field_attrs`, `param_types`), and `StructField`/`UnionField` became
+  `Struct.FieldAttributes`/`Union.FieldAttributes`. No public API changes.
+- `.zig-version` pins the exact compiler; CI reads it.
+- The repository moved to `locusipse/etcli-zig`; GitHub redirects the old
+  address. Fetch URLs and links point to the new one.
+
 ## [0.2.0] - 2026-06-12
 
 ### Added
@@ -151,7 +162,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Validation and generator diagnostics are name-agnostic (no `cli.` prefix) so
   `etc_cli` importers see matching messages.
 
-[Unreleased]: https://github.com/rdrsss/etcli/compare/v0.2.0...HEAD
-[0.2.0]: https://github.com/rdrsss/etcli/compare/v0.1.1...v0.2.0
-[0.1.1]: https://github.com/rdrsss/etcli/compare/v0.1.0...v0.1.1
-[0.1.0]: https://github.com/rdrsss/etcli/releases/tag/v0.1.0
+[Unreleased]: https://github.com/locusipse/etcli-zig/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/locusipse/etcli-zig/compare/v0.1.1...v0.2.0
+[0.1.1]: https://github.com/locusipse/etcli-zig/compare/v0.1.0...v0.1.1
+[0.1.0]: https://github.com/locusipse/etcli-zig/releases/tag/v0.1.0
