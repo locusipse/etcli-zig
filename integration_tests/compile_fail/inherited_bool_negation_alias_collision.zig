@@ -1,3 +1,4 @@
+//! Must not compile: a sub-command's flag alias collides with an inherited bool flag's `--no-` form.
 const cli = @import("cli");
 
 const root = cli.Cmd{

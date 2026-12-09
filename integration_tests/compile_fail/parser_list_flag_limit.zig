@@ -1,3 +1,4 @@
+//! Must not compile: the parser's list-flag limit is exceeded by a command's list flags.
 const std = @import("std");
 const cli = @import("cli");
 

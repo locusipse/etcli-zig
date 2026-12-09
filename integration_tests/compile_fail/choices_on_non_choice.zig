@@ -1,3 +1,4 @@
+//! Must not compile: a flag declares `choices` but its kind is not `.choice`.
 const cli = @import("cli");
 
 const root = cli.Cmd{

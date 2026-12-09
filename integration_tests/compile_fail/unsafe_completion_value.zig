@@ -1,3 +1,4 @@
+//! Must not compile: a completion value contains an unsafe character.
 const cli = @import("cli");
 
 const root = cli.Cmd{

@@ -1,3 +1,4 @@
+//! Must not compile: two doc examples of a command share a title.
 const cli = @import("cli");
 
 const root = cli.Cmd{

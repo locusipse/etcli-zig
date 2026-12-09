@@ -1,3 +1,4 @@
+//! Must not compile: a long flag is malformed.
 const cli = @import("cli");
 
 const root = cli.Cmd{

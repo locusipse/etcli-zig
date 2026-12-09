@@ -1,3 +1,4 @@
+//! Must not compile: a flag group mixes a deprecated flag with a current one.
 const cli = @import("cli");
 
 const root = cli.Cmd{

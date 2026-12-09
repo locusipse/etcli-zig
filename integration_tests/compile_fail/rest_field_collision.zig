@@ -1,3 +1,4 @@
+//! Must not compile: the rest field collides with another generated args field.
 const cli = @import("cli");
 
 const root = cli.Cmd{

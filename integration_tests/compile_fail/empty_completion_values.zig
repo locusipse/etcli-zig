@@ -1,3 +1,4 @@
+//! Must not compile: a `.values` completion declares no values.
 const cli = @import("cli");
 
 const root = cli.Cmd{

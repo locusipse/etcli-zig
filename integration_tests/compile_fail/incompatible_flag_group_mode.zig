@@ -1,3 +1,4 @@
+//! Must not compile: a flag group's mode is incompatible with its members.
 const cli = @import("cli");
 
 const root = cli.Cmd{

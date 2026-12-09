@@ -1,3 +1,4 @@
+//! Must not compile: a sub-command repeats the long name of an inherited flag.
 const cli = @import("cli");
 
 const root = cli.Cmd{

@@ -1,3 +1,4 @@
+//! Must not compile: a command declares the same exit code twice.
 const cli = @import("cli");
 
 const root = cli.Cmd{

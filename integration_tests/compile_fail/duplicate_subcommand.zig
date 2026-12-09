@@ -1,3 +1,4 @@
+//! Must not compile: two sub-commands share a name.
 const cli = @import("cli");
 
 const root = cli.Cmd{

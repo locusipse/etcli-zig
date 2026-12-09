@@ -1,3 +1,4 @@
+//! Must not compile: a count flag is not of kind `.bool`.
 const cli = @import("cli");
 
 const root = cli.Cmd{

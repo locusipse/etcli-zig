@@ -1,3 +1,4 @@
+//! Must not compile: a flag group mixes a hidden flag with a visible one.
 const cli = @import("cli");
 
 const root = cli.Cmd{
