@@ -756,3 +756,27 @@ test "env values do not turn a bare group into a missing subcommand" {
     try std.testing.expectEqual(@as(u8, 0), code);
     try std.testing.expect(std.mem.indexOf(u8, stdout.buffered(), "pick") != null);
 }
+
+const wide = blk: {
+    @setEvalBranchQuota(100_000);
+    var cmds: [60]cli.Cmd = undefined;
+    for (&cmds, 0..) |*c, i| c.* = .{
+        .name = std.fmt.comptimePrint("c{d}", .{i}),
+        .desc = "Leaf",
+        .flags = &.{
+            .{ .long = "--ledger", .kind = .string, .env = "TOOL_LEDGER" },
+            .{ .long = "--directory", .kind = .string },
+        },
+        .flag_groups = &.{
+            .{ .name = "where", .mode = .required_exactly_one, .flags = &.{ "--ledger", "--directory" } },
+        },
+    };
+    const all = cmds;
+    break :blk cli.Cmd{ .name = "tool", .desc = "A wide tree", .cmds = &all };
+};
+
+test "withEnv compiles for a tree with many leaves and groups" {
+    var detail: cli.Detail = undefined;
+    const result = try cli.parse(wide, cli.withEnv(wide, &.{ "tool", "c59" }, fakeEnv), &detail);
+    try std.testing.expectEqualStrings("envledger", result.match.c59.ledger.?);
+}
