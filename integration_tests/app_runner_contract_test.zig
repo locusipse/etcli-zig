@@ -88,6 +88,28 @@ const root = cli.Cmd{
             .run = cli.handler(handleEnvKinds),
         },
         .{
+            .name = "pick",
+            .desc = "Exactly one of an env-backed flag and a plain one",
+            .flags = &.{
+                .{ .long = "--ledger", .kind = .string, .env = "TOOL_LEDGER" },
+                .{ .long = "--directory", .kind = .string },
+            },
+            .flag_groups = &.{
+                .{ .name = "where", .mode = .required_exactly_one, .flags = &.{ "--ledger", "--directory" } },
+            },
+        },
+        .{
+            .name = "either",
+            .desc = "At most one of an env-backed flag and a plain one",
+            .flags = &.{
+                .{ .long = "--ledger", .kind = .string, .env = "TOOL_LEDGER" },
+                .{ .long = "--directory", .kind = .string },
+            },
+            .flag_groups = &.{
+                .{ .name = "where", .mode = .mutually_exclusive, .flags = &.{ "--ledger", "--directory" } },
+            },
+        },
+        .{
             .name = "fail",
             .desc = "Fail handler",
             .run = cli.handler(handleFail),
@@ -138,6 +160,7 @@ fn fakeEnv(name: []const u8) ?[]const u8 {
     if (std.mem.eql(u8, name, "TOOL_PROFILE")) return "envprofile";
     if (std.mem.eql(u8, name, "TOOL_REGION")) return "envregion";
     if (std.mem.eql(u8, name, "TOOL_MODE")) return "envmode";
+    if (std.mem.eql(u8, name, "TOOL_LEDGER")) return "envledger";
     return null;
 }
 
@@ -673,4 +696,63 @@ test "runner color policy: always/never/auto resolve as expected" {
 
 fn expectContains(haystack: []const u8, needle: []const u8) !void {
     try std.testing.expect(std.mem.indexOf(u8, haystack, needle) != null);
+}
+
+test "withEnv fills an absent env-backed flag before cli.parse" {
+    var detail: cli.Detail = undefined;
+    const result = try cli.parse(root, cli.withEnv(root, &.{ "tool", "pick" }, fakeEnv), &detail);
+    try std.testing.expectEqualStrings("envledger", result.match.pick.ledger.?);
+    try std.testing.expectEqual(@as(?[]const u8, null), result.match.pick.directory);
+
+    const plain = try cli.parse(root, cli.withEnv(root, &.{ "tool", "run", "--name", "x" }, fakeEnv), &detail);
+    try std.testing.expectEqualStrings("envtoken", plain.match.run.token.?);
+
+    try std.testing.expectError(
+        cli.Parse.FlagGroupViolation,
+        cli.parse(root, cli.withEnv(root, &.{ "tool", "pick" }, missingEnv), &detail),
+    );
+}
+
+test "withEnv leaves a flag out when another member of its group is on argv" {
+    var detail: cli.Detail = undefined;
+    for ([_][]const u8{ "pick", "either" }) |leaf| {
+        const result = try cli.parse(root, cli.withEnv(root, &.{ "tool", leaf, "--directory", "d" }, fakeEnv), &detail);
+        switch (result.match) {
+            .pick => |args| {
+                try std.testing.expectEqualStrings("d", args.directory.?);
+                try std.testing.expectEqual(@as(?[]const u8, null), args.ledger);
+            },
+            .either => |args| {
+                try std.testing.expectEqualStrings("d", args.directory.?);
+                try std.testing.expectEqual(@as(?[]const u8, null), args.ledger);
+            },
+            else => return error.WrongLeaf,
+        }
+    }
+    const either = try cli.parse(root, cli.withEnv(root, &.{ "tool", "either" }, fakeEnv), &detail);
+    try std.testing.expectEqualStrings("envledger", either.match.either.ledger.?);
+}
+
+test "runner leaves a flag out when another member of its group is on argv" {
+    var so: [1024]u8 = undefined;
+    var se: [1024]u8 = undefined;
+    var stdout = std.Io.Writer.fixed(&so);
+    var stderr = std.Io.Writer.fixed(&se);
+    const code = try cli.run(root, .{ .argv = &.{ "tool", "pick", "--directory", "d" }, .stdout = &stdout, .stderr = &stderr, .env_lookup = fakeEnv });
+    try std.testing.expectEqual(@as(u8, 0), code);
+    try std.testing.expectEqualStrings("", stderr.buffered());
+}
+
+test "env values do not turn a bare group into a missing subcommand" {
+    var detail: cli.Detail = undefined;
+    const result = try cli.parse(root, cli.withEnv(root, &.{"tool"}, fakeEnv), &detail);
+    try std.testing.expectEqual(@as(usize, 0), result.help.len);
+
+    var so: [4096]u8 = undefined;
+    var se: [1024]u8 = undefined;
+    var stdout = std.Io.Writer.fixed(&so);
+    var stderr = std.Io.Writer.fixed(&se);
+    const code = try cli.run(root, .{ .argv = &.{"tool"}, .stdout = &stdout, .stderr = &stderr, .env_lookup = fakeEnv });
+    try std.testing.expectEqual(@as(u8, 0), code);
+    try std.testing.expect(std.mem.indexOf(u8, stdout.buffered(), "pick") != null);
 }
