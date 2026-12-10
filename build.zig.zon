@@ -1,6 +1,6 @@
 .{
     .name = .etcli,
-    .version = "0.3.1",
+    .version = "0.4.0",
     .fingerprint = 0xc41ab0c52988487c,
     .minimum_zig_version = "0.17.1",
     .dependencies = .{},
