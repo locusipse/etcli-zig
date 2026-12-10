@@ -1,24 +1,16 @@
 // SPDX-License-Identifier: MIT
 
-//! The other way to write a handler file: it imports main.zig, declares its
-//! own path in the tree and casts its arguments itself. It works, but the
-//! path here must match where main.zig puts the command; main.zig checks that
-//! at compile time.
+//! The `tags list` verb: its command declaration and its handler.
 const std = @import("std");
 const cli = @import("cli");
-const main = @import("../../main.zig");
-
-pub const path: []const []const u8 = &.{ "tags", "list" };
+const Context = @import("../../context.zig").Context;
 
 pub const cmd: cli.Cmd = .{
     .name = "list",
     .desc = "List the tags in use",
-    .run = cli.handler(handle),
 };
 
-fn handle(args_ptr: *const anyopaque) anyerror!void {
-    const args = cli.castArgs(main.root, path, args_ptr);
-    const ctx = main.context();
+pub fn run(ctx: *Context, args: anytype) !void {
     var seen: [32][]const u8 = undefined;
     var n: usize = 0;
     outer: for (ctx.inventory.items()) |item| {

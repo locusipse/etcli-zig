@@ -250,7 +250,9 @@ must call code that was specialised for one comptime path. It does this with
 `inline for` over `allLeaves(root)` (or `allNodes(root)`): the loop is unrolled
 at compile time into one comparison per leaf, and the branch whose comptime
 path equals the runtime path calls that leaf's specialised code. The same
-technique turns a runtime flag index into a comptime field name in
+technique picks a help page for a runtime path in `help.textForPath`, which
+`run`, `dispatch` and `writeHelp` share, and turns a runtime flag index into
+a comptime field name in
 `setFlagValue`, `incrementCountFlag`, `appendListValue` and
 `setPositionalValue`. The cost is code size: parsing code grows with the
 number of leaves and flags.

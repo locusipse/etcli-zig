@@ -554,17 +554,6 @@ fn hasSubcommand(comptime root: cmd_mod.Cmd, comptime name: []const u8) bool {
     return false;
 }
 
-fn helpForAnyPath(comptime root: cmd_mod.Cmd, runtime_path: []const []const u8, comptime color: bool) ?[]const u8 {
-    if (runtime_path.len == 0) return comptime help_mod.helpTextWithOptions(root, &.{}, .{ .color = color });
-    const nodes = comptime cmd_mod.allNodes(root);
-    inline for (nodes) |node| {
-        if (pathsEqual(node.path, runtime_path)) {
-            return comptime help_mod.helpTextWithOptions(root, node.path, .{ .color = color });
-        }
-    }
-    return null;
-}
-
 /// Write the help page for `path`, choosing the colored or plain comptime
 /// variant at runtime. Both variants are distinct `.rodata` strings; the
 /// runtime branch selects one.
@@ -575,9 +564,9 @@ fn writeResolvedHelp(
     writer: *std.Io.Writer,
 ) !void {
     const text = if (use_color)
-        helpForAnyPath(root, path, true) orelse comptime help_mod.helpTextWithOptions(root, &.{}, .{ .color = true })
+        help_mod.textForPath(root, path, .{ .color = true }) orelse comptime help_mod.helpTextWithOptions(root, &.{}, .{ .color = true })
     else
-        helpForAnyPath(root, path, false) orelse comptime help_mod.helpTextWithOptions(root, &.{}, .{ .color = false });
+        help_mod.textForPath(root, path, .{ .color = false }) orelse comptime help_mod.helpTextWithOptions(root, &.{}, .{ .color = false });
     try writer.print("{s}", .{text});
 }
 

@@ -2,7 +2,8 @@
 
 //! Example for docs/guides/organizing-a-cli.md: a CLI split across files.
 //! main.zig holds the configuration, assembles the command tree from the
-//! handler files and runs it. Each file under handlers/ declares one verb.
+//! handler files, parses the command line and calls the matched file's
+//! `run` with the context. Each file under handlers/ declares one verb.
 //!
 //!   zig build organized -- items list
 //!   zig build organized -- items add washers 50 --tag hardware
@@ -14,15 +15,7 @@ const Inventory = @import("inventory.zig").Inventory;
 
 // Configuration.
 
-const version = "0.1.0";
-
-/// The context handlers run with. Set in `main` before the tree runs.
-var ctx: Context = undefined;
-
-/// For handler files that import main.zig (see handlers/tags/list.zig).
-pub fn context() *Context {
-    return &ctx;
-}
+const version = "stock 0.1.0";
 
 // The command tree.
 
@@ -33,11 +26,15 @@ pub const root = cli.Cmd{
         .{ .long = "--verbose", .short = 'v', .kind = .bool, .default = .{ .bool = false }, .desc = "Say more" },
     },
     .cmds = &.{
-        group(.{ .name = "items", .desc = "Work with items" }, .{
-            handlers.items.list,
-            handlers.items.add,
-            handlers.items.remove,
-        }),
+        .{
+            .name = "items",
+            .desc = "Work with items",
+            .cmds = &.{
+                handlers.items.list.cmd,
+                handlers.items.add.cmd,
+                handlers.items.remove.cmd,
+            },
+        },
         .{
             .name = "tags",
             .desc = "Work with tags",
@@ -48,49 +45,48 @@ pub const root = cli.Cmd{
 
 comptime {
     cli.validate(root);
-    // handlers/tags/list.zig names its own path; make sure it is where that
-    // file says it is, so its castArgs reads the right arguments.
-    const placed = cli.findCmd(root, handlers.tags.list.path) orelse
-        @compileError("handlers/tags/list.zig: its path is not in the tree");
-    if (placed.run != handlers.tags.list.cmd.run)
-        @compileError("handlers/tags/list.zig: its path leads to another command");
 }
 
-/// Build a group command from a template and a tuple of handler files.
-fn group(comptime template: cli.Cmd, comptime files: anytype) cli.Cmd {
-    var out = template;
-    var cmds: []const cli.Cmd = &.{};
-    for (files) |file| {
-        cmds = cmds ++ &[_]cli.Cmd{verb(&.{template.name}, file)};
+/// Call the handler file of the command that matched. The switch is
+/// exhaustive: a command added to the tree without a line here does not
+/// compile, and neither does a line that passes one command's arguments to
+/// another command's `run`.
+fn runCommand(ctx: *Context, command: cli.ResultUnion(root)) !void {
+    switch (command) {
+        .items_list => |args| try handlers.items.list.run(ctx, args),
+        .items_add => |args| try handlers.items.add.run(ctx, args),
+        .items_remove => |args| try handlers.items.remove.run(ctx, args),
+        .tags_list => |args| try handlers.tags.list.run(ctx, args),
     }
-    out.cmds = cmds;
-    return out;
-}
-
-/// Turn a handler file into a command under `prefix`. The file exports
-/// `cmd` (its declaration, without `.run`) and `run(ctx, args)`. The path
-/// passed to castArgs is built here, from the same names that place the
-/// command in the tree, so the two cannot drift apart.
-fn verb(comptime prefix: []const []const u8, comptime file: type) cli.Cmd {
-    const path = prefix ++ .{file.cmd.name};
-    var out = file.cmd;
-    out.run = cli.handler(struct {
-        fn call(args_ptr: *const anyopaque) anyerror!void {
-            return file.run(&ctx, cli.castArgs(root, path, args_ptr));
-        }
-    }.call);
-    return out;
 }
 
 // Running it.
 
-fn onHandlerError(err: anyerror, stderr: *std.Io.Writer) anyerror!?u8 {
-    switch (err) {
-        error.NotFound => try stderr.writeAll("stock: no such item\n"),
-        error.AlreadyExists => try stderr.writeAll("stock: that item already exists\n"),
-        else => try stderr.print("stock: {s}\n", .{@errorName(err)}),
+/// Parse `argv` and run what it asks for. Returns the exit code: 0 on
+/// success, help and version, 2 for an invalid command line, 1 when a
+/// handler fails.
+fn run(ctx: *Context, argv: []const []const u8, stderr: *std.Io.Writer) !u8 {
+    if (argv.len == 2 and std.mem.eql(u8, argv[1], "--version")) {
+        try ctx.out.print("{s}\n", .{version});
+        return 0;
     }
-    return 1;
+    var detail: cli.Detail = undefined;
+    const result = cli.parse(root, argv, &detail) catch {
+        try cli.formatError(detail, stderr);
+        return 2;
+    };
+    switch (result) {
+        .help => |path| try cli.writeHelp(root, path, ctx.out),
+        .match => |command| runCommand(ctx, command) catch |err| {
+            switch (err) {
+                error.NotFound => try stderr.writeAll("stock: no such item\n"),
+                error.AlreadyExists => try stderr.writeAll("stock: that item already exists\n"),
+                else => try stderr.print("stock: {s}\n", .{@errorName(err)}),
+            }
+            return 1;
+        },
+    }
+    return 0;
 }
 
 pub fn main(init: std.process.Init) !void {
@@ -104,15 +100,11 @@ pub fn main(init: std.process.Init) !void {
     var stderr_writer: std.Io.File.Writer = .initStreaming(.stderr(), init.io, &stderr_buf);
 
     var inventory = Inventory.seeded();
-    ctx = .{ .out = &stdout_writer.interface, .inventory = &inventory };
+    var ctx: Context = .{ .out = &stdout_writer.interface, .inventory = &inventory };
 
-    const code = try cli.run(root, .{
-        .argv = argv,
-        .stdout = &stdout_writer.interface,
-        .stderr = &stderr_writer.interface,
-        .version = version,
-        .on_handler_error = onHandlerError,
-    });
+    const code = try run(&ctx, argv, &stderr_writer.interface);
+    try stdout_writer.interface.flush();
+    try stderr_writer.interface.flush();
     std.process.exit(code);
 }
 

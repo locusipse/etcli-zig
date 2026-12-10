@@ -299,7 +299,7 @@ the same typed arguments; they differ in how much they do for you.
 | | `cli.run` (runner) | `cli.dispatch` (callback mode) | `cli.parse` (Result mode) |
 |---|---|---|---|
 | Calls handlers | yes | yes | no: you `switch` on the result |
-| Help for `--help`, groups and leaves without handlers | to stdout | to its one writer | you render it |
+| Help for `--help`, groups and leaves without handlers | to stdout | to its one writer | you print it with `cli.writeHelp` |
 | Parse errors | formatted to stderr, exit code returned | formatted to its one writer, then returned as an error | returned as an error plus a `cli.Detail` |
 | Handler errors | mapped to an exit code | returned | yours |
 | `--version`, `--about` | yes, when you pass them | no | no |
@@ -378,7 +378,7 @@ fn runWithParse(argv: []const []const u8, out: *std.Io.Writer, err: *std.Io.Writ
         return 2;
     };
     switch (result) {
-        .help => |path| try writeHelp(root, &.{}, path, out),
+        .help => |path| try cli.writeHelp(root, path, out),
         .match => |command| switch (command) {
             .install => |args| try install(args),
             .remove => |args| try out.print("removing {s}\n", .{args.package}),
@@ -408,30 +408,11 @@ From [`examples/commands.zig`](../../examples/commands.zig).
 On a parse error it returns a `cli.Parse` error and fills `detail`;
 `cli.formatError` prints it the way the runner does.
 
-In Result mode you render help yourself. Help text is generated at compile
-time, one string per command, so a path that is only known at run time has
-to be matched against every command in the tree. The example walks the
-tree with an `inline for`:
-
-```zig
-/// Write the help page for a path only known at run time. Help text is built
-/// at compile time, so walk the tree and compare paths.
-fn writeHelp(
-    comptime node: cli.Cmd,
-    comptime node_path: []const []const u8,
-    path: []const []const u8,
-    out: *std.Io.Writer,
-) !void {
-    if (samePath(node_path, path)) {
-        return out.writeAll(comptime cli.helpText(root, node_path));
-    }
-    inline for (node.cmds) |child| {
-        try writeHelp(child, node_path ++ .{child.name}, path, out);
-    }
-}
-```
-
-From [`examples/commands.zig`](../../examples/commands.zig).
+In Result mode you print help yourself, with `cli.writeHelp(root, path,
+writer)`. Help text is generated at compile time, one string per command;
+`writeHelp` takes the path from the `.help` result, which is only known at
+run time, finds the command with that path, groups included, and writes its
+page. It writes the same page `cli.dispatch` would, without colour.
 
 All three modes print the same thing for a valid command line:
 

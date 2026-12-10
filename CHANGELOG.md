@@ -6,6 +6,23 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- `cli.writeHelp(root, path, writer)` writes the help page for a path known
+  only at run time, such as a `.help` result's path from `cli.parse`, groups
+  included (SPEC-API-4). A program that parses with `cli.parse` and calls its
+  own functions on a match can now print the same help as `cli.dispatch`.
+  `cli.run`, `cli.dispatch` and `writeHelp` share one lookup
+  (`help.textForPath`).
+
+### Changed
+
+- `examples/organized/` and `docs/guides/organizing-a-cli.md` parse with
+  `cli.parse` and call each handler file's `run` with a context `main`
+  builds, through an exhaustive `switch`. The file-scope context variable,
+  the `group` and `verb` helpers and the handler file that imported
+  `main.zig` are gone.
+
 ## [0.3.0] - 2026-12-09
 
 ### Changed
