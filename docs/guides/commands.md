@@ -474,7 +474,7 @@ and that needs `root`. Zig reports `dependency loop`. With
 `*const anyopaque` the handler's type is fixed, and `root` is only needed
 inside the body, which Zig analyses later. `cli.handler` checks the shape
 and gives a clear compile error for a wrong one. ADR
-[0005](../adr/0005-type-erased-handlers.md) records the decision.
+0005 records the decision (kept with the owning product's documents, outside this repository).
 
 **The path must match.** `cli.castArgs(root, path, args_ptr)` is a cast. It
 does not check that `path` is the command the handler is attached to. A path

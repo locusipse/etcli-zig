@@ -18,6 +18,5 @@ repository, `zig build <example> -- <args>` runs an example, for instance
 | [Errors and exit codes](errors-and-exit-codes.md) | Parse errors as text and JSON, exit codes, handler errors, deprecation warnings | [`errors.zig`](../../examples/errors.zig) |
 | [Testing a CLI](testing-a-cli.md) | Parse, snapshot, run, end-to-end and compile-fail tests for your own tool | [`consumer/`](../../examples/consumer/) |
 
-For the exact rules etcli follows, see the [specification](../spec.md); for
-how it is built, the [architecture](../architecture.md); for why, the
-[decision records](../adr/README.md).
+The exact rules etcli follows are in its specification, how it is built in
+its architecture and why in its decision records, all three kept with the owning product's documents, outside this repository.

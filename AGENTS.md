@@ -15,9 +15,6 @@ what is specific to this repository.
 | If the work is about… | Read first |
 |---|---|
 | What the package is, its status, installing it and a first program; the index of the docs | [README.md](README.md) |
-| What etcli does: the tree model, parsing rules, validation, entry points, generated outputs (with SPEC- IDs to cite) | [docs/spec.md](docs/spec.md) |
-| How it is built: modules, comptime and runtime, main flows, memory, tests | [docs/architecture.md](docs/architecture.md) |
-| Why a choice was made | [docs/adr/README.md](docs/adr/README.md) |
 | A first CLI in a few minutes | [docs/quickstart.md](docs/quickstart.md) |
 | Using a feature in depth, including how to organise a growing CLI across files | [docs/guides/README.md](docs/guides/README.md) |
 | Building, testing, compile-fail fixtures, snapshots | [CONTRIBUTING.md](CONTRIBUTING.md) |
@@ -44,9 +41,10 @@ Register every new top-level directory or document in this table.
   workspace's other Zig repositories; `minimum_zig_version` in
   `build.zig.zon` follows it. A compiler bump is its own `build/` change
   with a CHANGELOG entry.
-- **Docs follow the code.** A behaviour change updates `docs/spec.md` in the
-  same change; a structural change updates `docs/architecture.md`; a new
-  decision gets an ADR. Guide snippets are copied from `examples/`, which
+- **Docs follow the code.** A behaviour change updates the specification, a
+  structural change the architecture, and a new decision gets an ADR, in the
+  same change. All three are kept with the owning product's documents,
+  outside this repository; the workspace guide routes to them. Guide snippets are copied from `examples/`, which
   the test step builds and runs, so change the example and the snippet
   together.
 - **Comptime errors are tested.** Every new comptime validation rule gets a

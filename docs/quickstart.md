@@ -317,5 +317,5 @@ The [guides](guides/README.md) go deeper:
   and how to report it.
 - [Testing a CLI](guides/testing-a-cli.md): tests for your own command tree.
 
-For what etcli guarantees, see the [specification](spec.md); for how it works
-inside, the [architecture](architecture.md).
+What etcli guarantees is in its specification, and how it works inside in
+its architecture, both kept with the owning product's documents, outside this repository.
