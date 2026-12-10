@@ -32,6 +32,7 @@ output (`cli.errorKindName(kind)`).
 | `MissingRequiredPositional` | `missing_required_positional` | a required positional is absent | `error: required positional missing: <url>` |
 | `TooManyPositionals` | `too_many_positionals` | more positionals than declared | `error: too many positional arguments (got b)` |
 | `UnknownSubcommand` | `unknown_subcommand` | a word that is not a subcommand where one is expected | `error: unknown subcommand (got fetsh) [in: fetchy]; did you mean fetch?` |
+| `MissingSubcommand` | `missing_subcommand` | a group given only flags, so no subcommand | `error: missing subcommand [in: fetchy]` |
 | `UnexpectedArgument` | `unexpected_argument` | a [limit](flags-and-arguments.md#limits) was exceeded | |
 | `DuplicateFlag` | `duplicate_flag` | a flag that does not repeat was given twice | `error: flag specified more than once: --retries` |
 | `FlagGroupViolation` | `flag_group_violation` | a [flag group](flags-and-arguments.md#flag-groups) rule was broken | `error: flag group violation: format (required_exactly_one) [--json, --csv] [in: flagdemo export]` |
