@@ -278,10 +278,13 @@ returns an error only when writing to a writer fails or the
    `Options.about`, or `<root name> <version>` when there is no `about`. If
    the matching option is null, the token falls through to the parser.
 3. **Environment fallback.** If `Options.env_lookup` is set,
-   `augmentWithEnv` resolves the command path from argv the way the parser
+   `withEnv` resolves the command path from argv the way the parser
    will, then inserts `--flag value` (or `--flag=value` for a bool flag) for
-   every flag visible at that path that has `.env` set, is absent from argv
-   and whose variable is set. The tokens go right after the last command
+   every flag visible at that path that has `.env` set, is absent from argv,
+   has no partner of an exactly-one or mutually-exclusive group in argv, and
+   whose variable is set. It inserts nothing when argv names only a group.
+   `withEnv` is public, so a program on `parse` runs the same step itself
+   ([ADR 0014](adr/0014-parse-programs-get-the-fallback-through-withenv.md)). The tokens go right after the last command
    name (right after the program name when the path is empty).
    The parser never reads the environment
    ([ADR 0009](adr/0009-environment-fallback-lives-in-the-runner.md)).
@@ -308,7 +311,7 @@ sequenceDiagram
     participant Main as program main
     participant Run as app.run
     participant Comp as completion.complete
-    participant Env as augmentWithEnv
+    participant Env as withEnv
     participant Parser as parser.parse
     participant Handler as leaf handler
     participant Out as stdout

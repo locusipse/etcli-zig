@@ -6,6 +6,25 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- `cli.withEnv(root, argv, lookup)`: the runner's environment fallback as a
+  public step, so a program that parses with `cli.parse` can use `Flag.env`
+  (SPEC-ENV-7, ADR 0014).
+
+### Changed
+
+- The environment fallback no longer fills a flag when another member of an
+  exactly-one or mutually-exclusive group that holds it is on the command
+  line (SPEC-ENV-8). Under `cli.run` such a command line used to fail with
+  `FlagGroupViolation`; it now runs with the flag from argv. This is a
+  change in runner semantics: minor bump.
+
+### Fixed
+
+- An environment value no longer turns a bare group command into
+  `MissingSubcommand`; the group's help shows (SPEC-ISSUE-4, SPEC-ENV-9).
+
 ## [0.3.1] - 2026-12-09
 
 ### Added

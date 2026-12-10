@@ -128,7 +128,7 @@ pub fn run(comptime root: cmd_mod.Cmd, options: Options) anyerror!u8 {
     if (try maybeBuiltin(root, options)) |code| return code;
 
     const argv = if (options.env_lookup) |lookup|
-        augmentWithEnv(root, options.argv, lookup)
+        withEnv(root, options.argv, lookup)
     else
         options.argv;
 
@@ -151,17 +151,29 @@ pub fn run(comptime root: cmd_mod.Cmd, options: Options) anyerror!u8 {
     }
 }
 
-/// Build an argv with environment fallbacks for flags visible at the
-/// argv-resolved command path. The injected tokens sit immediately after the
-/// matched command path, where the parser already sees the leaf's inherited +
-/// local flags. Only flags absent from argv whose env var resolves are added.
-fn augmentWithEnv(
+/// Returns `argv` with environment fallbacks inserted, for `cli.parse`
+/// (SPEC-ENV-*). `cli.run` calls it when `env_lookup` is set; a program that
+/// parses with `cli.parse` calls it itself:
+/// `cli.parse(root, cli.withEnv(root, argv, lookup), &detail)`.
+///
+/// It inserts each flag visible at the argv-resolved command path that has
+/// `env` set, is absent from argv, and whose variable `lookup` resolves,
+/// just after the matched command path. It inserts none for a flag when
+/// another member of one of its `required_exactly_one` or
+/// `mutually_exclusive` groups on that path is in argv, and none at all when
+/// argv names a group command and nothing else, so that help still shows.
+///
+/// Not reentrant: the result lives in module-static buffers that stay valid
+/// until the next call of `withEnv` or `run`. Returned environment strings
+/// must outlive the parse.
+pub fn withEnv(
     comptime root: cmd_mod.Cmd,
     argv: []const []const u8,
     lookup: *const fn (name: []const u8) ?[]const u8,
 ) []const []const u8 {
     if (argv.len == 0) return argv;
     const path = resolveCommandPath(root, argv);
+    if (argv.len == path.len + 1 and pathIsGroup(root, path)) return argv;
 
     env_token_len = 0;
     env_argv_buf[0] = argv[0];
@@ -241,7 +253,7 @@ fn appendEnvFallbacksForPath(
     n: *usize,
 ) void {
     if (path.len == 0) {
-        appendEnvFallbacks(root.flags, argv, lookup, n);
+        appendEnvFallbacks(root.flags, root.flag_groups, argv, lookup, n);
         return;
     }
 
@@ -249,21 +261,78 @@ fn appendEnvFallbacksForPath(
     inline for (nodes) |node| {
         if (pathsEqual(node.path, path)) {
             const visible_flags = comptime cmd_mod.collectInheritedFlags(root, node.path) ++ node.cmd.flags;
-            appendEnvFallbacks(visible_flags, argv, lookup, n);
+            const groups = comptime groupsAlong(root, node.path);
+            appendEnvFallbacks(visible_flags, groups, argv, lookup, n);
             return;
         }
     }
 }
 
+/// Whether the command at `path` is a group (has subcommands).
+fn pathIsGroup(comptime root: cmd_mod.Cmd, path: []const []const u8) bool {
+    if (path.len == 0) return root.cmds.len > 0;
+    const nodes = comptime cmd_mod.allNodes(root);
+    inline for (nodes) |node| {
+        if (pathsEqual(node.path, path)) return node.cmd.cmds.len > 0;
+    }
+    return false;
+}
+
+/// The flag groups of the root and of every command on `path`, the leaf's
+/// last.
+fn groupsAlong(comptime root: cmd_mod.Cmd, comptime path: []const []const u8) []const flag_mod.FlagGroup {
+    comptime {
+        var out: []const flag_mod.FlagGroup = root.flag_groups;
+        for (cmd_mod.allNodes(root)) |node| {
+            if (node.path.len <= path.len and pathsEqual(node.path, path[0..node.path.len])) {
+                out = out ++ node.cmd.flag_groups;
+            }
+        }
+        return out;
+    }
+}
+
+/// Whether another member of an exactly-one or mutually-exclusive group
+/// holding `target` appears in argv.
+fn groupPartnerInArgv(
+    comptime flags: []const flag_mod.Flag,
+    comptime groups: []const flag_mod.FlagGroup,
+    comptime target: flag_mod.Flag,
+    argv: []const []const u8,
+) bool {
+    inline for (groups) |g| {
+        if (comptime g.mode != .required_one and groupHas(g, target.long)) {
+            inline for (g.flags) |name| {
+                if (comptime !std.mem.eql(u8, name, target.long)) {
+                    inline for (flags) |other| {
+                        if (comptime std.mem.eql(u8, other.long, name)) {
+                            if (argvHasFlag(flags, argv, other)) return true;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    return false;
+}
+
+fn groupHas(comptime g: flag_mod.FlagGroup, comptime long: []const u8) bool {
+    for (g.flags) |name| {
+        if (std.mem.eql(u8, name, long)) return true;
+    }
+    return false;
+}
+
 fn appendEnvFallbacks(
     comptime flags: []const flag_mod.Flag,
+    comptime groups: []const flag_mod.FlagGroup,
     argv: []const []const u8,
     lookup: *const fn (name: []const u8) ?[]const u8,
     n: *usize,
 ) void {
     inline for (flags) |f| {
         if (comptime f.env != null) {
-            if (!argvHasFlag(flags, argv, f)) {
+            if (!argvHasFlag(flags, argv, f) and !groupPartnerInArgv(flags, groups, f, argv)) {
                 if (lookup(f.env.?)) |value| {
                     if (f.kind == .bool) {
                         if (makeInlineBoolEnvToken(f.long, value)) |tok| {
