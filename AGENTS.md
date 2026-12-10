@@ -70,5 +70,10 @@ Follow [git.md](https://github.com/locusipse/project-standards/blob/main/general
 branch by intent, never commit to `main`, open draft pull requests, and
 the owner merges. Sign off every commit (`git commit -s`).
 
+Every change starts with a proposal, whose number is the change ID
+`P-<number>`. Every branch and pull request of the change carries it: the
+branch description starts `p-<number>-` and the PR title starts
+`P-<number> ` ([changes](https://github.com/locusipse/project-standards/blob/main/general/changes.md)).
+
 Before reporting work done, run `zig build test --summary all` and
 `zig fmt --check src examples integration_tests build.zig`.
