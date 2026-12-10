@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-09
+
 ### Added
 
 - `cli.writeHelp(root, path, writer)` writes the help page for a path known
@@ -22,11 +24,6 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   builds, through an exhaustive `switch`. The file-scope context variable,
   the `group` and `verb` helpers and the handler file that imported
   `main.zig` are gone.
-
-## [0.3.0] - 2026-12-09
-
-### Changed
-
 - Requires Zig 0.17.x (`minimum_zig_version` is 0.17.1). Zig 0.17 removed the
   `**` array-repeat operator and reshaped `std.builtin.Type`: field and
   parameter metadata moved to parallel arrays (`field_names`, `field_types`,
