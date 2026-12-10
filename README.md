@@ -17,9 +17,8 @@ are covered by `zig build test`. The API is pre-1.0 and still stabilizing
 which needs Zig 0.16; the Zig 0.17 release, 0.3.0, is recorded in the
 [changelog](CHANGELOG.md) and not yet tagged. What the library does not do
 (single-command programs, prefix matching, config files, other shells, and
-more) is listed in the specification's
-[Not supported](docs/spec.md#13-not-supported) section, and behaviour that is
-likely unintended in its [Known issues](docs/spec.md#14-known-issues).
+more) is listed in its specification, with the behaviour that is likely
+unintended; the specification is kept with the owning product's documents, outside this repository.
 
 ## Getting started
 
@@ -110,9 +109,6 @@ and [`examples/`](examples/) holds one runnable program per guide.
 
 | Document | What it covers |
 |---|---|
-| [Specification](docs/spec.md) | What every part of the library does, with `SPEC-` IDs: the tree, parsing, validation, entry points, generated outputs, what is not supported |
-| [Architecture](docs/architecture.md) | How it is built: modules, comptime and runtime, main flows, memory, tests |
-| [Decisions](docs/adr/README.md) | Why the main choices were made |
 | [Quickstart](docs/quickstart.md) | A first CLI, step by step |
 | [Guides](docs/guides/README.md) | One feature in depth per guide, each with a runnable example |
 | [Commands](docs/guides/commands.md) | Trees, groups, aliases, hidden and deprecated commands; the runner, callback mode and Result mode; typed arguments |
