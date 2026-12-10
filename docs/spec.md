@@ -275,7 +275,9 @@ flowchart TD
     parseleaf --> perr["Parse error and Detail"]
     leaf -- no --> bare{"Tail is empty and<br/>the command has children?"}
     bare -- yes --> helpres
-    bare -- no --> errsub
+    bare -- no --> word{"A word in the tail?"}
+    word -- yes --> errsub
+    word -- no --> errmiss["MissingSubcommand"]
 ```
 
 ### Resolving the command path
@@ -303,12 +305,19 @@ flowchart TD
 - **SPEC-PARSE-5.** After `--`, no more subcommands are recognised.
 - **SPEC-PARSE-6.** When the resolved path is a group and the tail is empty,
   the result is a help request for that group (`tool task` shows the help of
-  `task`; bare `tool` shows the root help). When the tail is not empty, the
-  result is `UnknownSubcommand` with the first tail token in `Detail.arg`, the
-  current command's own name (not the full path) in `cmd_path`, and a
-  suggestion when one is within edit distance 2 of a child name or alias. This
-  applies even when the first tail token is a valid inherited flag:
-  `tool task -v` fails with `unknown subcommand (got -v) [in: task]`.
+  `task`; bare `tool` shows the root help). When the tail is not empty, it
+  depends on whether the tail holds a word: a token that is not a flag, not a
+  flag's value (SPEC-PARSE-3) and not `--`.
+  - With a word, the result is `UnknownSubcommand` with the first word in
+    `Detail.arg`, the current command's own name (not the full path) in
+    `cmd_path`, and a suggestion when one is within edit distance 2 of a
+    child name or alias. `tool -v tsak` fails with
+    `unknown subcommand (got tsak) [in: tool]; did you mean task?`.
+  - Without one, only flags, their values or `--` were given, and the result
+    is `MissingSubcommand` with `cmd_path` set as above. This applies even
+    when the flags are valid there: `tool task -v` and
+    `tool --dir d` fail with `missing subcommand [in: task]` and
+    `missing subcommand [in: tool]`.
 - **SPEC-PARSE-7.** An empty argv (not even a program name) fails with
   `UnknownSubcommand` and `cmd_path` set to the root name.
 
@@ -671,6 +680,7 @@ Implemented in `src/cli/error.zig`.
 | `MissingRequiredPositional` | `missing_required_positional` | [SPEC-POS-2](#positionals) | `positional` |
 | `TooManyPositionals` | `too_many_positionals` | [SPEC-POS-4](#positionals), rest cap | `arg` |
 | `UnknownSubcommand` | `unknown_subcommand` | [SPEC-PARSE-6](#resolving-the-command-path), [SPEC-PARSE-7](#resolving-the-command-path) | `arg`, `cmd_path`, `suggestion` |
+| `MissingSubcommand` | `missing_subcommand` | [SPEC-PARSE-6](#resolving-the-command-path): a group given only flags | `cmd_path` |
 | `UnexpectedArgument` | `unexpected_argument` | Tail or list cap ([SPEC-PARSE-18](#limits)) | `arg`, and `flag` for the list cap |
 | `DuplicateFlag` | `duplicate_flag` | [SPEC-PARSE-12](#flags-in-the-tail) | `flag` |
 | `FlagGroupViolation` | `flag_group_violation` | [SPEC-GROUP-4](#flag-groups) | `group`, `group_mode`, `group_flags`, `cmd_path` |
@@ -681,7 +691,7 @@ Implemented in `src/cli/error.zig`.
   The phrases are `unknown flag`, `flag missing value`, `invalid value`,
   `required flag missing`, `required positional missing`,
   `too many positional arguments`, `unknown subcommand`,
-  `unexpected argument`, `flag specified more than once` and
+  `missing subcommand`, `unexpected argument`, `flag specified more than once` and
   `flag group violation`. Examples:
 
 ```text
@@ -1042,10 +1052,10 @@ programs are not surprised; a fix will change it and be recorded in
 - **SPEC-ISSUE-4.** Under `cli.run` with `env_lookup`, when the resolved path
   is a group (including bare `tool`) and an env-backed flag visible there has
   a value, the inserted flag makes the tail non-empty, so the program fails
-  with `UnknownSubcommand` instead of showing help.
-- **SPEC-ISSUE-5.** `Detail.cmd_path` for `UnknownSubcommand` holds only the
-  current command's name, while for `FlagGroupViolation` it holds the full
-  path.
+  with `MissingSubcommand` instead of showing help.
+- **SPEC-ISSUE-5.** `Detail.cmd_path` for `UnknownSubcommand` and
+  `MissingSubcommand` holds only the current command's name, while for
+  `FlagGroupViolation` it holds the full path.
 - **SPEC-ISSUE-6.** The help page of a nested command shows its path without
   the program name (`group run`), while man pages and the schema include it
   (`tool group run`).

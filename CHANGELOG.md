@@ -6,6 +6,21 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- `MissingSubcommand` (`missing_subcommand`), a parse error for a group
+  given only flags, their values or `--`: `tool --dir d` prints
+  `error: missing subcommand [in: tool]` (SPEC-PARSE-6). Before, it was
+  `UnknownSubcommand` naming the first flag (`got --dir`), which pointed at
+  the wrong token. Code that switches exhaustively on `cli.Parse` needs a
+  new case.
+
+### Changed
+
+- `UnknownSubcommand` names the first word of the tail, not its first token:
+  `tool -v tsak` reports `got tsak` with its suggestion, where it reported
+  `got -v` before.
+
 ## [0.3.0] - 2026-12-09
 
 ### Added

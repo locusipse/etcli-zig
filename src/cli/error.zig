@@ -25,9 +25,13 @@ pub const Parse = error{
     /// A positional token beyond the declared ones, or past the `rest_field`
     /// capacity of 256; `arg`.
     TooManyPositionals,
-    /// The path names a group and the tail is not empty, or argv is empty;
-    /// `arg`, `cmd_path`, maybe `suggestion`.
+    /// The path names a group and a word in the tail is not one of its
+    /// subcommands, or argv is empty; `arg` (the first word), `cmd_path`,
+    /// maybe `suggestion`.
     UnknownSubcommand,
+    /// The path names a group and the tail holds only flags, their values or
+    /// `--`, so no subcommand was given; `cmd_path`.
+    MissingSubcommand,
     /// More than 512 tail tokens, or more than 128 items for one list flag;
     /// `arg`, and `flag` for the list cap.
     UnexpectedArgument,
@@ -54,9 +58,9 @@ pub const Detail = struct {
     positional: ?[]const u8 = null,
     /// Where the error happened. For `FlagGroupViolation` it is the full
     /// command path with the root name, space-separated (`tool optional`).
-    /// For `UnknownSubcommand` it is only the name of the command whose
-    /// children were searched (`task`, or the root name), not the full path
-    /// (SPEC-ISSUE-5). It is null for every other error.
+    /// For `UnknownSubcommand` and `MissingSubcommand` it is only the name of
+    /// the command whose children were searched (`task`, or the root name),
+    /// not the full path (SPEC-ISSUE-5). It is null for every other error.
     cmd_path: ?[]const u8 = null,
     /// Optional nearest known flag or subcommand spelling.
     suggestion: ?[]const u8 = null,
@@ -124,6 +128,7 @@ pub fn kindName(kind: Parse) []const u8 {
         Parse.MissingRequiredPositional => "missing_required_positional",
         Parse.TooManyPositionals => "too_many_positionals",
         Parse.UnknownSubcommand => "unknown_subcommand",
+        Parse.MissingSubcommand => "missing_subcommand",
         Parse.UnexpectedArgument => "unexpected_argument",
         Parse.DuplicateFlag => "duplicate_flag",
         Parse.FlagGroupViolation => "flag_group_violation",
@@ -144,6 +149,7 @@ pub fn format(detail: Detail, writer: *std.Io.Writer) std.Io.Writer.Error!void {
         Parse.MissingRequiredPositional => try writer.print("required positional missing", .{}),
         Parse.TooManyPositionals => try writer.print("too many positional arguments", .{}),
         Parse.UnknownSubcommand => try writer.print("unknown subcommand", .{}),
+        Parse.MissingSubcommand => try writer.print("missing subcommand", .{}),
         Parse.UnexpectedArgument => try writer.print("unexpected argument", .{}),
         Parse.DuplicateFlag => try writer.print("flag specified more than once", .{}),
         Parse.FlagGroupViolation => try writer.print("flag group violation", .{}),

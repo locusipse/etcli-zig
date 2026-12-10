@@ -188,7 +188,7 @@ FLAGS:
 ```
 
 A group given only its own flags, such as `pkg cache --cache-dir x`, is an
-error: `error: unknown subcommand (got --cache-dir) [in: cache]`. A leaf with
+error: `error: missing subcommand [in: cache]`. A leaf with
 no handler behaves like a group with no children: running it prints its help.
 
 ## Aliases

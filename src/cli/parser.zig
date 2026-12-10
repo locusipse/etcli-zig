@@ -320,6 +320,9 @@ fn parseImpl(
     var current: Cmd = root;
     var i: usize = 1; // skip argv[0] (program name)
     var passthrough = false; // toggled after `--`
+    // The first tail token that is a word: not a flag, a flag's value or
+    // `--`. A group with a tail but no word is missing its subcommand.
+    var first_word: ?[]const u8 = null;
     while (i < argv.len) : (i += 1) {
         const tok = argv[i];
         if (tok.len == 0) continue;
@@ -343,6 +346,7 @@ fn parseImpl(
             }
             // Not a subcommand → positional/passthrough token for the leaf.
             try appendTail(tail_buf[0..], &tail_len, tok, err_out);
+            if (first_word == null) first_word = tok;
             continue;
         }
 
@@ -414,15 +418,20 @@ fn parseImpl(
     //      Render the parent's help and exit 0, matching Cobra / Go's
     //      convention. Operator decision Q234 (plan 351, 2026-05-26).
     //
-    //   2. Otherwise (unrecognized subcommand token, partial-but-typoed
-    //      path, etc.) — the existing UnknownSubcommand error stands.
+    //   2. The tail holds only flags, their values or `--`: no word could
+    //      have named a subcommand, so the subcommand is missing.
+    //
+    //   3. Otherwise a word is not a subcommand (unrecognized, typoed).
+    //      Name the first word, not a flag before it.
     if (tail_len == 0 and current.cmds.len > 0) {
         return helpResult(root, path_buf[0..path_len]);
     }
+    if (first_word == null and tail_len > 0) {
+        err_out.* = .{ .kind = err_mod.Parse.MissingSubcommand, .cmd_path = current.name };
+        return err_mod.Parse.MissingSubcommand;
+    }
 
-    // `i` has reached `argv.len` by the time the resolution loop exits, so the
-    // only available token to name is the first tail entry (if any).
-    const unknown: ?[]const u8 = if (tail_len > 0) tail_buf[0] else null;
+    const unknown: ?[]const u8 = first_word;
     err_out.* = .{
         .kind = err_mod.Parse.UnknownSubcommand,
         .arg = unknown,

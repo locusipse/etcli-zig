@@ -275,3 +275,46 @@ fn listItemsArgv(comptime item_count: usize) [item_count * 2 + 2][]const u8 {
     }
     return argv;
 }
+
+const grouped = cli.Cmd{
+    .name = "tool",
+    .flags = &.{
+        .{ .long = "--dir", .kind = .path },
+        .{ .long = "--verbose", .short = 'v', .kind = .bool, .default = .{ .bool = false } },
+    },
+    .cmds = &.{
+        .{ .name = "task", .cmds = &.{.{ .name = "add" }} },
+    },
+};
+
+test "a group given only flags is missing its subcommand" {
+    const cases = [_]struct { argv: []const []const u8, cmd: []const u8 }{
+        .{ .argv = &.{ "tool", "--dir", "d" }, .cmd = "tool" },
+        .{ .argv = &.{ "tool", "-v" }, .cmd = "tool" },
+        .{ .argv = &.{ "tool", "--" }, .cmd = "tool" },
+        .{ .argv = &.{ "tool", "task", "-v" }, .cmd = "task" },
+        .{ .argv = &.{ "tool", "--dir", "task", "task" }, .cmd = "task" },
+    };
+    for (cases) |case| {
+        var detail: cli.Detail = undefined;
+        try std.testing.expectError(cli.Parse.MissingSubcommand, cli.parse(grouped, case.argv, &detail));
+        try std.testing.expectEqual(null, detail.arg);
+        try std.testing.expectEqualStrings(case.cmd, detail.cmd_path.?);
+        try std.testing.expectEqualStrings("missing_subcommand", cli.structuredError(detail).kind_name);
+    }
+    var detail: cli.Detail = undefined;
+    _ = cli.parse(grouped, &.{ "tool", "--dir", "d" }, &detail) catch {};
+    var buf: [128]u8 = undefined;
+    var out: std.Io.Writer = .fixed(&buf);
+    try cli.formatError(detail, &out);
+    try std.testing.expectEqualStrings("error: missing subcommand [in: tool]\n", out.buffered());
+}
+
+test "an unknown subcommand names the first word, not a flag before it" {
+    var detail: cli.Detail = undefined;
+    try std.testing.expectError(cli.Parse.UnknownSubcommand, cli.parse(grouped, &.{ "tool", "-v", "tsak" }, &detail));
+    try std.testing.expectEqualStrings("tsak", detail.arg.?);
+    try std.testing.expectEqualStrings("task", detail.suggestion.?);
+    try std.testing.expectError(cli.Parse.UnknownSubcommand, cli.parse(grouped, &.{ "tool", "--", "task" }, &detail));
+    try std.testing.expectEqualStrings("task", detail.arg.?);
+}
