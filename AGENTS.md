@@ -18,6 +18,7 @@ what is specific to this repository.
 | What etcli does: the tree model, parsing rules, validation, entry points, generated outputs (with SPEC- IDs to cite) | [docs/spec.md](docs/spec.md) |
 | How it is built: modules, comptime and runtime, main flows, memory, tests | [docs/architecture.md](docs/architecture.md) |
 | Why a choice was made | [docs/adr/README.md](docs/adr/README.md) |
+| How the product is tested and verified | [utilities/etcli-zig/verification](https://github.com/locusipse/products/tree/main/utilities/etcli-zig/verification) |
 | A first CLI in a few minutes | [docs/quickstart.md](docs/quickstart.md) |
 | Using a feature in depth, including how to organise a growing CLI across files | [docs/guides/README.md](docs/guides/README.md) |
 | Building, testing, compile-fail fixtures, snapshots | [CONTRIBUTING.md](CONTRIBUTING.md) |
@@ -69,6 +70,11 @@ Register every new top-level directory or document in this table.
 Follow [git.md](https://github.com/locusipse/project-standards/blob/main/general/git.md):
 branch by intent, never commit to `main`, open draft pull requests, and
 the owner merges. Sign off every commit (`git commit -s`).
+
+Every change starts with a proposal, whose number is the change ID
+`P-<number>`. Every branch and pull request of the change carries it: the
+branch description starts `p-<number>-` and the PR title starts
+`P-<number> ` ([changes](https://github.com/locusipse/project-standards/blob/main/general/changes.md)).
 
 Before reporting work done, run `zig build test --summary all` and
 `zig fmt --check src examples integration_tests build.zig`.
