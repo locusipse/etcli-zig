@@ -282,6 +282,7 @@ fn pathIsGroup(comptime root: cmd_mod.Cmd, path: []const []const u8) bool {
 /// last.
 fn groupsAlong(comptime root: cmd_mod.Cmd, comptime path: []const []const u8) []const flag_mod.FlagGroup {
     comptime {
+        @setEvalBranchQuota(20_000_000);
         var out: []const flag_mod.FlagGroup = root.flag_groups;
         for (cmd_mod.allNodes(root)) |node| {
             if (node.path.len <= path.len and pathsEqual(node.path, path[0..node.path.len])) {
