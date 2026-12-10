@@ -169,6 +169,8 @@ pub const artifacts = artifacts_mod;
 /// The batteries-included runner: parses argv, runs the handler and returns
 /// the exit code. See `app.run` for its order, errors and lifetimes.
 pub const run = app_mod.run;
+/// Insert `Flag.env` fallbacks into argv before `cli.parse` (SPEC-ENV-*).
+pub const withEnv = app_mod.withEnv;
 /// Inputs and policy for `run`. Defined in `app.zig` as `Options`; named flat
 /// to pair with `run`, as `parse`/`dispatch` are flat.
 pub const RunOptions = app_mod.Options;

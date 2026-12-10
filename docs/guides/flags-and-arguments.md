@@ -327,8 +327,11 @@ The runner finds the command the user selected, then fills every flag
 visible there (inherited ones included) that has an `.env` and is missing
 from the command line. The value goes through the same parsing and
 validation as if it had been typed: a boolean needs `true` or `false`, a
-list gets one element. `cli.parse` and `cli.dispatch` never read the
-environment. Help shows an ENVIRONMENT section, and man pages and the schema
+list gets one element. When another flag of the same exactly-one or
+mutually-exclusive group is on the command line, the variable is ignored.
+`cli.parse` and `cli.dispatch` never read the environment; a program on
+`cli.parse` passes argv through `cli.withEnv` first:
+`cli.parse(root, cli.withEnv(root, argv, lookup), &detail)`. Help shows an ENVIRONMENT section, and man pages and the schema
 record the variable.
 
 ## Flag groups

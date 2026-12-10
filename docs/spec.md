@@ -158,7 +158,7 @@ Every `cli.Flag` field:
 | `choices` | empty | Allowed values of a `.choice` flag. |
 | `default` | null | Value when the flag is absent. A `cli.Default` tagged with the same kind. |
 | `required` | false | The flag must appear in argv (or come from the environment under `cli.run`). |
-| `env` | null | Name of an environment variable used by `cli.run` as a fallback ([SPEC-ENV-*](#environment-fallback)). |
+| `env` | null | Name of an environment variable used by `cli.run` and `cli.withEnv` as a fallback ([SPEC-ENV-*](#environment-fallback)). |
 | `validator` | null | `fn ([]const u8) ?[]const u8`. Returns `null` to accept or a message to reject. |
 | `completion` | none | Value completion for shell scripts ([SPEC-COMP-*](#shell-completion)). |
 
@@ -386,7 +386,9 @@ any ancestor may be written before, between or after subcommand names.
 - **SPEC-PARSE-17.** For a flag the effective value is, in order: the value
   in argv; under `cli.run` with `env_lookup`, the environment value; the
   declared default; otherwise `null`, or `MissingRequired` for a required
-  flag. `cli.parse` and `cli.dispatch` never read the environment.
+  flag. `cli.parse` and `cli.dispatch` never read the environment; a program
+  on `cli.parse` gets the environment value by passing argv through
+  `cli.withEnv` first ([SPEC-ENV-7](#environment-fallback)).
 
 ### Limits
 
@@ -533,7 +535,8 @@ Implemented in `src/cli/parser.zig`.
   typed args or `.help` with the path whose help to show. On failure it
   returns one of the `cli.Parse` errors and fills `detail`; `detail` is
   undefined after a success. `parse` writes nothing and reads no
-  environment.
+  environment; pass argv through `cli.withEnv` first for the environment
+  fallback ([SPEC-ENV-7](#environment-fallback)).
 - **SPEC-API-2.** `cli.dispatch(root, argv, writer)` parses, then:
   on `.help`, writes the plain help page for the path to `writer`, flushes
   and returns; on `.match` of a leaf with a handler, calls the handler and
@@ -635,9 +638,10 @@ flowchart TD
 
 ### Environment fallback
 
-Implemented in `src/cli/app.zig` (`augmentWithEnv`).
+Implemented in `src/cli/app.zig` (`withEnv`).
 
-- **SPEC-ENV-1.** Only `cli.run` with `env_lookup` set reads the environment.
+- **SPEC-ENV-1.** Only `cli.run` with `env_lookup` set, and `cli.withEnv`,
+  read the environment, each through the lookup function it is given.
   `parse` and `dispatch` ignore `Flag.env`; an env-backed required flag
   absent from argv still fails `parse` with `MissingRequired`.
 - **SPEC-ENV-2.** The runner resolves the command path from argv the same
@@ -662,6 +666,21 @@ Implemented in `src/cli/app.zig` (`augmentWithEnv`).
   remaining bool fallbacks are silently skipped.
 - **SPEC-ENV-6.** Returned environment strings must outlive the parse; the
   runner and the args keep slices into them.
+- **SPEC-ENV-7.** `cli.withEnv(root, argv, lookup)` returns argv with the
+  fallbacks of SPEC-ENV-2 to SPEC-ENV-5, SPEC-ENV-8 and SPEC-ENV-9 inserted,
+  for a program that parses with `cli.parse`:
+  `cli.parse(root, cli.withEnv(root, argv, lookup), &detail)`. `cli.run`
+  with `env_lookup` calls it. The result lives in a static buffer that stays
+  valid until the next `withEnv` or `run`; it is not reentrant.
+- **SPEC-ENV-8.** A flag is not filled from the environment when another
+  member of a `required_exactly_one` or `mutually_exclusive` group that holds
+  it is present in argv. The groups looked at are those of the root and of
+  every command on the resolved path. So `--directory D` on the command line
+  wins over an environment value for `--ledger` when the two form such a
+  group. A `required_one` group does not stop the fallback.
+- **SPEC-ENV-9.** When argv is only the program name and a path that
+  resolves to a group (bare `tool`, or `tool group`), nothing is inserted,
+  so the group's help shows as without the environment.
 
 ### Errors
 
@@ -1049,10 +1068,10 @@ programs are not surprised; a fix will change it and be recorded in
 - **SPEC-ISSUE-3.** Flag groups on the root or on group commands are never
   enforced ([SPEC-GROUP-5](#flag-groups)), although help, man and schema show
   them.
-- **SPEC-ISSUE-4.** Under `cli.run` with `env_lookup`, when the resolved path
-  is a group (including bare `tool`) and an env-backed flag visible there has
-  a value, the inserted flag makes the tail non-empty, so the program fails
-  with `MissingSubcommand` instead of showing help.
+- **SPEC-ISSUE-4.** Fixed in 0.4.0 by [SPEC-ENV-9](#environment-fallback).
+  Until then, under `cli.run` with `env_lookup`, a bare group with an
+  env-backed flag set failed with `MissingSubcommand` instead of showing
+  help.
 - **SPEC-ISSUE-5.** `Detail.cmd_path` for `UnknownSubcommand` and
   `MissingSubcommand` holds only the current command's name, while for
   `FlagGroupViolation` it holds the full path.

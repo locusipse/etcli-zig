@@ -25,6 +25,7 @@ gets the next number and starts as Proposed.
 | [0011](0011-one-module-two-names.md) | The package exposes one root module under two names, `cli` and `etcli` | Accepted |
 | [0012](0012-posix-only-ci-matrix.md) | The gating CI matrix is POSIX-only | Accepted |
 | [0013](0013-one-pinned-zig-compiler.md) | One exact Zig compiler, pinned in `.zig-version` | Accepted |
+| [0014](0014-parse-programs-get-the-fallback-through-withenv.md) | Programs on `parse` get the environment fallback through `withEnv` | Proposed |
 
 ## Format
 
