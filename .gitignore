@@ -1,3 +1,10 @@
 .zig-cache/
 zig-out/
 *.o
+
+# Operating system and editor files (git:no-generated-files)
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*.swo
