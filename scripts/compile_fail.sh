@@ -1,4 +1,6 @@
 #!/bin/sh
+# Check that invalid CLI declarations fail with the expected Zig diagnostics.
+# Run from the repository root with zig build test or sh scripts/compile_fail.sh.
 set -eu
 
 run_case() {
