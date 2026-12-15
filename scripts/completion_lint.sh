@@ -1,4 +1,6 @@
 #!/bin/sh
+# Check completion snapshots with each installed shell's syntax checker.
+# Run zig build completion-lint from the repository root.
 set -eu
 
 lint_completion_snapshots() {

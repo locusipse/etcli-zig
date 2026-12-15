@@ -1,4 +1,6 @@
 #!/bin/sh
+# Lint generated manual pages when mandoc is available.
+# Run from the repository root with zig build test or sh scripts/mandoc_lint.sh.
 set -eu
 
 if ! command -v mandoc >/dev/null 2>&1; then
