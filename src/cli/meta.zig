@@ -1,6 +1,6 @@
 //! Shared command/flag metadata.
 
-/// Marks a command or flag deprecated (SPEC-TREE-5). It keeps working;
+/// Marks a command or flag deprecated. It keeps working;
 /// generated output shows the note and `cli.run` warns on stderr
 /// `warning: '<name>' is deprecated[; use <replacement>][; <message>]`.
 /// `cli.validate` requires a non-empty `message` or a `replacement`.
@@ -11,8 +11,8 @@ pub const Deprecation = struct {
     replacement: ?[]const u8 = null,
 };
 
-/// Where a flag's or positional's value completions come from (SPEC-COMP-6).
-/// Positionals use only `.values` (SPEC-COMP-7).
+/// Where a flag's or positional's value completions come from.
+/// Positionals use only `.values`.
 pub const CompletionKind = enum {
     /// No declared completion. A `.choice` flag still completes its choices
     /// and a `.path` flag completes files.

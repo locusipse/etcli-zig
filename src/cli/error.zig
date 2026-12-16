@@ -7,7 +7,7 @@
 const std = @import("std");
 const flag_mod = @import("flag.zig");
 
-/// The error set `parse` and `dispatch` return (SPEC-ERR-1). Each error comes
+/// The error set `parse` and `dispatch` return. Each error comes
 /// with a `Detail` that carries the offending input and context. The set is
 /// closed: these are all the parse errors there are.
 pub const Parse = error{
@@ -60,7 +60,7 @@ pub const Detail = struct {
     /// command path with the root name, space-separated (`tool optional`).
     /// For `UnknownSubcommand` and `MissingSubcommand` it is only the name of
     /// the command whose children were searched (`task`, or the root name),
-    /// not the full path (SPEC-ISSUE-5). It is null for every other error.
+    /// not the full path. It is null for every other error.
     cmd_path: ?[]const u8 = null,
     /// Optional nearest known flag or subcommand spelling.
     suggestion: ?[]const u8 = null,
@@ -136,7 +136,7 @@ pub fn kindName(kind: Parse) []const u8 {
 }
 
 /// Writes a parse error to `writer` as one line, each part present only when
-/// its field is set (SPEC-ERR-2):
+/// its field is set:
 /// `error: <phrase>[ (<message>)][: <flag>][: <<positional>>][: <group> (<mode>) [<flags>]][ (got <arg>)][ [in: <cmd_path>]][; did you mean <suggestion>?]`.
 /// Does not flush. Errors are the writer's.
 pub fn format(detail: Detail, writer: *std.Io.Writer) std.Io.Writer.Error!void {

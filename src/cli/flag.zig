@@ -9,8 +9,7 @@ const std = @import("std");
 const meta_mod = @import("meta.zig");
 
 /// Value kind for a flag or positional. Drives both parsing and the type of
-/// the corresponding field on the generated args struct (SPEC-FLAG-1; see
-/// `ValueType`).
+/// the corresponding field on the generated args struct (see `ValueType`).
 pub const Kind = enum {
     /// `bool`. A flag is set by presence, `--x=true|false` or `--no-x`; a
     /// positional accepts `true` or `false`.
@@ -56,8 +55,8 @@ pub const FlagGroupMode = enum {
     required_exactly_one,
 };
 
-/// Command metadata describing a relationship between multiple visible flags
-/// (SPEC-GROUP-*). `flags` contains canonical long names such as "--json";
+/// Command metadata describing a relationship between multiple visible flags.
+/// `flags` contains canonical long names such as "--json";
 /// `cli.validate` rejects aliases there. When parsing, any spelling of a
 /// member (alias, short form, `--x=v`, `--no-x`) counts as present; a
 /// default does not. Only the matched leaf's own groups are enforced.
@@ -73,7 +72,7 @@ pub const FlagGroup = struct {
     desc: []const u8 = "",
 };
 
-/// A flag spec (SPEC-FLAG-*). `long` is the canonical long form (e.g.
+/// A flag spec. `long` is the canonical long form (e.g.
 /// "--verbose"); `short` is an optional single-char alias (e.g. 'v' for
 /// "-v"). `kind` drives the generated field's type; `default` provides a
 /// fallback when the flag is absent. A `required` flag that is absent fails
@@ -120,8 +119,8 @@ pub const Flag = struct {
     /// `cli.run`. Makes the field non-optional.
     required: bool = false,
     /// Environment variable that `cli.run` reads, through
-    /// `RunOptions.env_lookup`, when the flag is absent from argv
-    /// (SPEC-ENV-*). `parse` and `dispatch` ignore it.
+    /// `RunOptions.env_lookup`, when the flag is absent from argv.
+    /// `parse` and `dispatch` ignore it.
     env: ?[]const u8 = null,
     /// Optional value validator, run on the raw argument text before the kind
     /// conversion, so `--port abc` reaches it before the `.int` check. Return
@@ -135,7 +134,7 @@ pub const Flag = struct {
     completion: meta_mod.Completion = .{},
 };
 
-/// A positional argument spec (SPEC-POS-*). Positionals are filled in
+/// A positional argument spec. Positionals are filled in
 /// declaration order from the tail after the parser has resolved the leaf
 /// command, including tokens after `--`. Required positionals must come
 /// before optional ones.
@@ -157,7 +156,7 @@ pub const Positional = struct {
     /// conversion; see `Flag.validator`.
     validator: ?*const fn ([]const u8) ?[]const u8 = null,
     /// Value completion. Generated scripts use only `.values` for
-    /// positionals; other kinds complete nothing (SPEC-COMP-7).
+    /// positionals; other kinds complete nothing.
     completion: meta_mod.Completion = .{},
 };
 

@@ -9,7 +9,7 @@ const std = @import("std");
 
 /// Returns the process arguments (`init.minimal.args` from
 /// `std.process.Init`) as a slice, `argv[0]` included, with the slice and
-/// every string copied into `allocator` (SPEC-PLAT-1). The caller owns the
+/// every string copied into `allocator`. The caller owns the
 /// result and frees it with `freeArgv` using the same allocator.
 ///
 /// Fails with `error.OutOfMemory` or an error from creating the platform's

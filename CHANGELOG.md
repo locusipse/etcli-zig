@@ -11,21 +11,20 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 
 - `cli.withEnv(root, argv, lookup)`: the runner's environment fallback as a
-  public step, so a program that parses with `cli.parse` can use `Flag.env`
-  (SPEC-ENV-7, ADR 0014).
+  public step, so a program that parses with `cli.parse` can use `Flag.env`.
 
 ### Changed
 
 - The environment fallback no longer fills a flag when another member of an
   exactly-one or mutually-exclusive group that holds it is on the command
-  line (SPEC-ENV-8). Under `cli.run` such a command line used to fail with
+  line. Under `cli.run` such a command line used to fail with
   `FlagGroupViolation`; it now runs with the flag from argv. This is a
   change in runner semantics: minor bump.
 
 ### Fixed
 
 - An environment value no longer turns a bare group command into
-  `MissingSubcommand`; the group's help shows (SPEC-ISSUE-4, SPEC-ENV-9).
+  `MissingSubcommand`; the group's help shows.
 
 ## [0.3.1] - 2026-12-09
 
@@ -33,7 +32,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - `MissingSubcommand` (`missing_subcommand`), a parse error for a group
   given only flags, their values or `--`: `tool --dir d` prints
-  `error: missing subcommand [in: tool]` (SPEC-PARSE-6). Before, it was
+  `error: missing subcommand [in: tool]`. Before, it was
   `UnknownSubcommand` naming the first flag (`got --dir`), which pointed at
   the wrong token. Code that switches exhaustively on `cli.Parse` needs a
   new case.
@@ -50,7 +49,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - `cli.writeHelp(root, path, writer)` writes the help page for a path known
   only at run time, such as a `.help` result's path from `cli.parse`, groups
-  included (SPEC-API-4). A program that parses with `cli.parse` and calls its
+  included. A program that parses with `cli.parse` and calls its
   own functions on a match can now print the same help as `cli.dispatch`.
   `cli.run`, `cli.dispatch` and `writeHelp` share one lookup
   (`help.textForPath`).

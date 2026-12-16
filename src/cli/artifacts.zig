@@ -10,7 +10,7 @@ const man_mod = @import("man.zig");
 const schema_mod = @import("schema.zig");
 
 /// One generated file for packaging: its name, contents and advice on where
-/// it is usually installed (SPEC-ART-1).
+/// it is usually installed.
 pub const Artifact = struct {
     /// File name without directory, such as `tool.1` or `_tool`.
     name: []const u8,
@@ -34,7 +34,7 @@ pub const Category = enum {
 };
 
 /// Conventional install directories, relative to an install prefix, for each
-/// artifact category (SPEC-ART-3). Advice only; nothing here installs files.
+/// artifact category. Advice only; nothing here installs files.
 pub const DestinationHint = struct {
     pub const man_page = "share/man/man1";
     pub const bash_completion = "share/bash-completion/completions";
@@ -44,8 +44,7 @@ pub const DestinationHint = struct {
 };
 
 /// Returns the man page file name for `path`: `pageName(root, path)` plus
-/// `.1` (`tool.1`, `tool-run.1`). The suffix is always section 1
-/// (SPEC-ISSUE-8).
+/// `.1` (`tool.1`, `tool-run.1`). The suffix is always section 1.
 pub fn manFileName(comptime root: cmd_mod.Cmd, comptime path: []const []const u8) []const u8 {
     return comptime man_mod.pageName(root, path) ++ ".1";
 }
@@ -86,7 +85,7 @@ pub fn completionDestinationHint(comptime shell: completion_mod.Shell) []const u
 
 /// Returns the man page for `path` as an artifact: `man.page(root, path,
 /// options)` named by `manFileName`. The name and hint use section 1 whatever
-/// `options.section` is (SPEC-ISSUE-8). Same `@compileError` cases as
+/// `options.section` is. Same `@compileError` cases as
 /// `man.page`.
 pub fn manPage(
     comptime root: cmd_mod.Cmd,

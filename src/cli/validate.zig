@@ -32,8 +32,8 @@ const flag = @import("flag.zig");
 
 /// Checks the whole tree under `root` at compile time and stops compilation
 /// with an `@compileError` whose message starts with `validate:` at the first
-/// rule it breaks (the SPEC-VAL rules with that prefix; the module comment
-/// lists the families). Returns nothing when the tree is valid.
+/// rule it breaks (the module comment lists the rule
+/// families). Returns nothing when the tree is valid.
 ///
 /// Validation is not automatic: `parse`, `dispatch` and `run` do not call
 /// it, and an unvalidated tree can compile and misbehave. Call it from a

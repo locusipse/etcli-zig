@@ -1,7 +1,7 @@
 //! cli.duration — duration-string parser for CLI values that accept a
 //! human-readable interval. The parser uses it to convert `.duration` flags
 //! and positionals, and help and man pages use `formatNanos` to render their
-//! defaults; programs may also call it directly (SPEC-DUR-*).
+//! defaults; programs may also call it directly.
 //!
 //! Accepts:
 //!

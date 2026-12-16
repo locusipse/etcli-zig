@@ -15,10 +15,10 @@ const flag = @import("flag.zig");
 const doc_mod = @import("doc.zig");
 const meta_mod = @import("meta.zig");
 
-/// One node in the command tree, known at compile time (SPEC-TREE-1).
+/// One node in the command tree, known at compile time.
 ///
 /// A non-root command is a leaf when it has a `run` handler or no children;
-/// the root is never matched as a leaf (SPEC-TREE-2). `cmds` and `flags` are
+/// the root is never matched as a leaf. `cmds` and `flags` are
 /// slices, so a subtree can be declared as its own `const` and reused
 /// (`.cmds = subtree.cmds`). `cli.validate` checks a tree; nothing else
 /// does.
@@ -52,11 +52,11 @@ pub const Cmd = struct {
     /// Flags declared on this command, visible here and at every descendant.
     flags: []const flag.Flag = &.{},
     /// Positionals, filled in declaration order. The root's positionals are
-    /// never parsed (SPEC-NOT-1).
+    /// never parsed.
     positionals: []const flag.Positional = &.{},
     /// Command-level flag relationships. Groups reference canonical long flag
     /// names visible at this command path, including inherited flags. The
-    /// parser enforces only the matched leaf's own groups (SPEC-GROUP-5).
+    /// parser enforces only the matched leaf's own groups.
     flag_groups: []const flag.FlagGroup = &.{},
     /// Manual-only metadata used by documentation generators. This does not
     /// affect parser behavior or generated ArgsType fields.
@@ -110,7 +110,7 @@ pub const HandlerFn = *const fn (args_ptr: *const anyopaque) anyerror!void;
 /// `fn (args_ptr: *const anyopaque) anyerror!void`. Anything else is a
 /// `@compileError`: not a function, a parameter count other than one, a
 /// parameter type other than `*const anyopaque`, or a return type other than
-/// `anyerror!void` (SPEC-ARGS-6).
+/// `anyerror!void`.
 ///
 /// **Typed-args handlers cannot compile.** A handler must not take
 /// `ArgsType(root, ...)` directly, and the checks here are never reached for
@@ -281,8 +281,7 @@ fn walkLeaves(
 
 // Args struct generation.
 
-/// Returns the typed argument struct for the command at `path` under `root`
-/// (SPEC-ARGS-1 to SPEC-ARGS-4).
+/// Returns the typed argument struct for the command at `path` under `root`.
 ///
 /// Fields, in order: one per inherited flag (root first), one per own flag,
 /// one per positional, then the `rest_field` if set. Flag fields use

@@ -42,8 +42,8 @@ pub fn script(comptime root: cmd_mod.Cmd, comptime shell: Shell) []const u8 {
 }
 
 /// Returns the completion script for `root` targeted at `shell`, filtered by
-/// `options`. The slice is comptime data and lives for the whole program
-/// (SPEC-COMP-*). A flag whose completion is `.dynamic` makes the script run
+/// `options`. The slice is comptime data and lives for the whole program.
+/// A flag whose completion is `.dynamic` makes the script run
 /// `<program> __complete <--long> <prefix>`, which the program must route to
 /// `complete` (`cli.run` does).
 pub fn scriptWithOptions(comptime root: cmd_mod.Cmd, comptime shell: Shell, comptime options: Options) []const u8 {
