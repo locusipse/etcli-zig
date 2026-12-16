@@ -75,10 +75,10 @@ var deprecated_flags_buf: [max_deprecated_flags][]const u8 = undefined;
 var deprecated_flags_len: usize = 0;
 
 /// Returns the canonical long names of the deprecated flags the most recent
-/// leaf parse matched, each once, in first-use order (SPEC-API-3). The list
+/// leaf parse matched, each once, in first-use order. The list
 /// is reset only when a leaf is parsed: after a call that ends in help or an
-/// error before leaf parsing, it still holds the previous leaf parse's flags
-/// (SPEC-MEM-4). The slice lives in a module-static buffer, valid until the
+/// error before leaf parsing, it still holds the previous leaf parse's flags.
+/// The slice lives in a module-static buffer, valid until the
 /// next `parse`, `dispatch` or `run`; at most 64 flags are recorded.
 pub fn deprecatedFlagsSeen() []const []const u8 {
     return deprecated_flags_buf[0..deprecated_flags_len];
@@ -102,7 +102,7 @@ fn helpResult(comptime root: Cmd, path: []const []const u8) Result(root) {
     return .{ .help = help_path_buf[0..path.len] };
 }
 
-/// Returns the outcome type of `parse` for `root` (SPEC-ARGS-5): `.match`
+/// Returns the outcome type of `parse` for `root`: `.match`
 /// carries the matched leaf's args as a `ResultUnion(root)`; `.help` carries
 /// the canonical path whose help to show, requested by `--help`/`-h` or by a
 /// bare group command. The `.help` slice lives in a module-static buffer,
@@ -117,9 +117,8 @@ pub fn Result(comptime root: Cmd) type {
 /// Returns a tagged union with one variant per leaf command. The tag is the
 /// path joined with `_`, hyphens turned into underscores (`task add` gives
 /// `task_add`); the payload is `ArgsType(root, path)`. A tree whose root has
-/// no children has no variants and cannot be parsed (SPEC-NOT-1); two paths
-/// that collide after joining fail with a duplicate field error
-/// (SPEC-ISSUE-7).
+/// no children has no variants and cannot be parsed; two paths
+/// that collide after joining fail with a duplicate field error.
 pub fn ResultUnion(comptime root: Cmd) type {
     @setEvalBranchQuota(20_000_000);
     const leaves = comptime cmd_mod.allLeaves(root);
@@ -171,7 +170,7 @@ fn commandPathString(comptime root_name: []const u8, comptime path: []const []co
     }
 }
 
-/// Parses argv against the comptime tree (SPEC-PARSE-*, SPEC-API-1).
+/// Parses argv against the comptime tree.
 ///
 /// `argv[0]` is the program name and is ignored; `argv[1..]` are matched
 /// against subcommands, flags and positionals.
@@ -185,7 +184,7 @@ fn commandPathString(comptime root_name: []const u8, comptime path: []const []co
 /// Lifetimes: strings in the args point into `argv`. The `.help` path,
 /// list-flag slices, the `rest_field` slice and `deprecatedFlagsSeen` live
 /// in module-static buffers valid only until the next `parse`, `dispatch` or
-/// `run`. Not reentrant and not thread-safe (SPEC-MEM-*).
+/// `run`. Not reentrant and not thread-safe.
 pub fn parse(
     comptime root: Cmd,
     argv: []const []const u8,
@@ -194,7 +193,7 @@ pub fn parse(
     return parseImpl(root, argv, err_out);
 }
 
-/// Parses argv and acts on the result (SPEC-API-2). On a help request it
+/// Parses argv and acts on the result. On a help request it
 /// writes the plain help page for the path to `writer` and flushes. On a
 /// match it calls the leaf's handler and returns the handler's error, if
 /// any, unchanged; a leaf without a handler gets its help written instead.
@@ -416,7 +415,7 @@ fn parseImpl(
     //   1. `current` is a parent verb (has children) AND the user gave
     //      no extra tokens after it — bare invocation like `tool group`.
     //      Render the parent's help and exit 0, matching Cobra / Go's
-    //      convention. Operator decision Q234 (plan 351, 2026-05-26).
+    //      convention, as the owner decided.
     //
     //   2. The tail holds only flags, their values or `--`: no word could
     //      have named a subcommand, so the subcommand is missing.

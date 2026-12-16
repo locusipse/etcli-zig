@@ -10,7 +10,7 @@ const doc_mod = @import("doc.zig");
 const flag_mod = @import("flag.zig");
 const duration_mod = @import("duration.zig");
 
-/// Rendering options for man pages (SPEC-MAN-1).
+/// Rendering options for man pages.
 pub const Options = struct {
     /// Manual section in the `.TH` line, 1 to 9 inclusive; anything else is a
     /// `@compileError` in `page`.
@@ -41,8 +41,8 @@ pub const Page = struct {
     data: []const u8,
 };
 
-/// Returns the `man(7)` roff page for the command at `path` under `root`
-/// (SPEC-MAN-2). The slice is comptime data and lives for the whole program.
+/// Returns the `man(7)` roff page for the command at `path` under `root`.
+/// The slice is comptime data and lives for the whole program.
 /// `@compileError` when `options.section` is outside 1 to 9 or `path` does
 /// not resolve.
 pub fn page(
@@ -72,7 +72,7 @@ pub fn writePage(
 }
 
 /// Returns the root page, then the page of every visible descendant, depth
-/// first (SPEC-MAN-5). A hidden or excluded command's whole subtree is left
+/// first. A hidden or excluded command's whole subtree is left
 /// out. Comptime data.
 pub fn allPages(comptime root: cmd_mod.Cmd, comptime options: Options) []const Page {
     @setEvalBranchQuota(20_000_000);

@@ -96,8 +96,7 @@ var env_token_buf: [4096]u8 = undefined;
 var env_token_len: usize = 0;
 
 /// Parses `options.argv` against `root`, runs the matched leaf's handler and
-/// returns the process exit code; this is the batteries-included entry point
-/// (SPEC-RUN-*).
+/// returns the process exit code; this is the batteries-included entry point.
 ///
 /// In order: `<prog> __complete ...` answers a dynamic-completion request.
 /// A lone `--version` or `--about` (or a bare `version` or `about` when the
@@ -151,8 +150,8 @@ pub fn run(comptime root: cmd_mod.Cmd, options: Options) anyerror!u8 {
     }
 }
 
-/// Returns `argv` with environment fallbacks inserted, for `cli.parse`
-/// (SPEC-ENV-*). `cli.run` calls it when `env_lookup` is set; a program that
+/// Returns `argv` with environment fallbacks inserted, for `cli.parse`.
+/// `cli.run` calls it when `env_lookup` is set; a program that
 /// parses with `cli.parse` calls it itself:
 /// `cli.parse(root, cli.withEnv(root, argv, lookup), &detail)`.
 ///

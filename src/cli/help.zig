@@ -3,7 +3,7 @@
 //! `helpText(root, path)` returns a `[]const u8` string describing the
 //! command at `path`: its lead-in, sub-commands (one line each), flags
 //! (one line each with kind + default), flag groups, environment fallbacks
-//! and positionals (SPEC-HELP-*). The entire string is built at comptime so
+//! and positionals. The entire string is built at comptime so
 //! it lives in `.rodata`; printing it is a single writer call.
 //!
 //! `--help` handling itself is in the parser: when the parser sees
@@ -15,7 +15,7 @@ const cmd_mod = @import("cmd.zig");
 const flag_mod = @import("flag.zig");
 const duration_mod = @import("duration.zig");
 
-/// Rendering options for a help page (SPEC-HELP-1).
+/// Rendering options for a help page.
 pub const Options = struct {
     /// Show hidden commands and flags too.
     include_hidden: bool = false,
@@ -102,8 +102,8 @@ pub fn textForPath(
     return null;
 }
 
-/// Writes the plain help page for a path known only at run time to `writer`
-/// (SPEC-API-4). Use it with `cli.parse`: on a `.help` result, pass its
+/// Writes the plain help page for a path known only at run time to `writer`.
+/// Use it with `cli.parse`: on a `.help` result, pass its
 /// path. A path that names no command writes the root's page. Does not
 /// flush. Errors are the writer's.
 pub fn writeHelp(

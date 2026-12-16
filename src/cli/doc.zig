@@ -5,7 +5,7 @@
 
 /// Documentation-only metadata for one command, set as `Cmd.doc`. Man pages
 /// render it in the sections named below, and the schema copies it under
-/// `docs`; help text does not (SPEC-TREE-6). Never changes
+/// `docs`; help text does not. Never changes
 /// parsing, dispatch or args types. `cli.validate` rejects empty entries and
 /// duplicate example titles and exit codes.
 pub const Doc = struct {
