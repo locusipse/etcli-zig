@@ -415,7 +415,7 @@ fn parseImpl(
     //   1. `current` is a parent verb (has children) AND the user gave
     //      no extra tokens after it — bare invocation like `tool group`.
     //      Render the parent's help and exit 0, matching Cobra / Go's
-    //      convention. Operator decision Q234 (plan 351, 2026-05-26).
+    //      convention, as the owner decided.
     //
     //   2. The tail holds only flags, their values or `--`: no word could
     //      have named a subcommand, so the subcommand is missing.
