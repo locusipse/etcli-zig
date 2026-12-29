@@ -5,7 +5,7 @@ public module contract predictable and make generated artifact changes explicit.
 
 ## Versioning
 
-- Use semantic versioning once the first public tag is cut.
+- Releases use semantic versioning.
 - **Pre-1.0 (`0.y.z`):** the API is still stabilizing, so additive changes
   (new kinds, flags, metadata fields, generated-artifact options, broader
   parser syntax) ship in patch releases. Reserve a `0.y` minor bump for a
