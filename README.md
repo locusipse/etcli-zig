@@ -8,15 +8,14 @@ depends on nothing beyond Zig `std`.
 
 ## Status
 
-Status (2026-12-09): the package requires Zig 0.17.x; `.zig-version` pins the
+Status (2026-12-29): the package requires Zig 0.17.x; `.zig-version` pins the
 exact compiler. Command trees, typed arguments, parsing and dispatch, the
 `cli.run` runner, flag groups, environment fallback, help, completion
 scripts, man pages, the command schema and packaging artifacts all work and
 are covered by `zig build test`. The API is pre-1.0 and still stabilizing
-([release policy](docs/release.md)). The latest release tag is `v0.2.0`,
-which needs Zig 0.16; the Zig 0.17 release, 0.3.0, is recorded in the
-[changelog](CHANGELOG.md) and not yet tagged. What the library does not do
-(single-command programs, prefix matching, config files, other shells, and
+([release policy](docs/release.md)). The latest release tag is `v0.4.0`;
+0.3.0 and later need Zig 0.17 (see the [changelog](CHANGELOG.md)). What the
+library does not do (single-command programs, prefix matching, config files, other shells, and
 more) is listed in its specification, with the behaviour that is likely
 unintended; the specification is kept with the owning product's documents, outside this repository.
 
@@ -25,7 +24,7 @@ unintended; the specification is kept with the owning product's documents, outsi
 Add the package to your project's `build.zig.zon`, pinned to a release tag:
 
 ```sh
-zig fetch --save "git+https://github.com/locusipse/etcli-zig#v0.3.0"
+zig fetch --save "git+https://github.com/locusipse/etcli-zig#v0.4.0"
 ```
 
 v0.3.0 is the first release that builds with Zig 0.17; v0.2.0 and earlier

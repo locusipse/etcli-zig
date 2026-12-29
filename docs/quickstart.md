@@ -43,7 +43,7 @@ delete `src/root.zig`.
 ## 2. Add etcli as a dependency
 
 ```sh
-zig fetch --save "git+https://github.com/locusipse/etcli-zig#v0.3.0"
+zig fetch --save "git+https://github.com/locusipse/etcli-zig#v0.4.0"
 ```
 
 `zig fetch --save` downloads the package and records it in `build.zig.zon`

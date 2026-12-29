@@ -4,7 +4,8 @@
 typed arguments, generated help, shell completions, man pages and command
 schemas, with no dependency beyond `std`. Every first-party locusipse Zig CLI
 parses its arguments with it. The repository is public under the MIT
-licence. A C++ sibling, `etcli-cpp`, is planned.
+licence. Its C++ sibling is
+[etcli-cpp](https://github.com/locusipse/etcli-cpp).
 
 Follow [project-standards](https://github.com/locusipse/project-standards).
 For locusipse members, the workspace guide also applies. This guide adds only
